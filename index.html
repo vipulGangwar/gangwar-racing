@@ -1044,6 +1044,86 @@ function makeTerrainTexture(w) {
   return tex;
 }
 
+// Procedural Normal Map generator (central-difference heightfield -> tangent-space RGB)
+const normalMapCache = {};
+function makeNormalMapFromHeight(size, heightFn, strength = 2.0, repX = 1, repY = 1) {
+  const c = document.createElement('canvas'); c.width = size; c.height = size;
+  const ctx = c.getContext('2d');
+  const img = ctx.createImageData(size, size);
+  const heights = new Float32Array(size * size);
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) heights[y * size + x] = heightFn(x, y, size);
+  }
+  const hAt = (x, y) => heights[((y + size) % size) * size + ((x + size) % size)];
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const dx = (hAt(x + 1, y) - hAt(x - 1, y)) * strength;
+      const dy = (hAt(x, y + 1) - hAt(x, y - 1)) * strength;
+      let nx = -dx, ny = -dy, nz = 1.0;
+      const invLen = 1.0 / Math.hypot(nx, ny, nz);
+      nx *= invLen; ny *= invLen; nz *= invLen;
+      const idx = (y * size + x) * 4;
+      img.data[idx] = Math.round((nx * 0.5 + 0.5) * 255);
+      img.data[idx + 1] = Math.round((ny * 0.5 + 0.5) * 255);
+      img.data[idx + 2] = Math.round((nz * 0.5 + 0.5) * 255);
+      img.data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repX, repY);
+  return tex;
+}
+
+function getRoadNormalMap() {
+  if (!normalMapCache.road) {
+    normalMapCache.road = makeNormalMapFromHeight(128, (x, y) => {
+      const grain = fbm2D(x * 0.22, y * 0.22, 3) * 0.65 + hash2D(x * 3, y * 7) * 0.25;
+      const ruts = Math.sin(x * 0.098) * 0.1;
+      return grain + ruts;
+    }, 2.4, 2, 16);
+  }
+  return normalMapCache.road;
+}
+
+function getTerrainNormalMap(w) {
+  const key = 'ter_' + w.id;
+  if (!normalMapCache[key]) {
+    normalMapCache[key] = makeNormalMapFromHeight(128, (x, y) => {
+      if (w.id === 'beach') {
+        return fbm2D(x * 0.08, y * 0.16, 3) * 0.55 + Math.sin(y * 0.35 + noise2D(x * 0.08, y * 0.08) * 3) * 0.25;
+      }
+      if (w.id === 'canyon') {
+        return fbm2D(x * 0.09, y * 0.22, 3) * 0.72 + noise2D(x * 0.32, y * 0.32) * 0.28;
+      }
+      const seam = (x % 32 < 2 || y % 32 < 2) ? -0.35 : 0;
+      return fbm2D(x * 0.13, y * 0.13, 3) * 0.75 + seam;
+    }, w.id === 'canyon' ? 3.2 : 2.1, 18, 18);
+  }
+  return normalMapCache[key];
+}
+
+function getBuildingNormalMap() {
+  if (!normalMapCache.bldg) {
+    normalMapCache.bldg = makeNormalMapFromHeight(64, (x, y) => {
+      const wx = x % 12, wy = y % 11;
+      const isWindow = (wx >= 3 && wx <= 9 && wy >= 3 && wy <= 8);
+      return isWindow ? 0.15 : 0.78 + noise2D(x * 0.3, y * 0.3) * 0.12;
+    }, 2.6, 1, 1);
+  }
+  return normalMapCache.bldg;
+}
+
+function getContainerNormalMap() {
+  if (!normalMapCache.cont) {
+    normalMapCache.cont = makeNormalMapFromHeight(64, (x, y) => {
+      return Math.sin((x / 64) * Math.PI * 24) * 0.45 + 0.5 + (y < 3 || y > 60 ? 0.25 : 0);
+    }, 3.0, 1, 1);
+  }
+  return normalMapCache.cont;
+}
+
 function makeRoadTexture(w, wet = false) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 512;
   const ctx = c.getContext('2d');
@@ -1764,7 +1844,12 @@ function buildOpenWorld(worldIndex) {
   const totalSpan = (GRID_MAX - GRID_MIN + 1) * BLOCK_SIZE + 140;
   const ground = new THREE.Mesh(
     new THREE.PlaneGeometry(totalSpan + 220, totalSpan + 220),
-    new THREE.MeshStandardMaterial({ map: makeTerrainTexture(w), roughness: 0.96 })
+    new THREE.MeshStandardMaterial({
+      map: makeTerrainTexture(w),
+      normalMap: getTerrainNormalMap(w),
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughness: 0.96
+    })
   );
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.04; worldGroup.add(ground);
 
@@ -1780,9 +1865,10 @@ function buildOpenWorld(worldIndex) {
   }
 
   if (!roadTexCache[w.id]) roadTexCache[w.id] = makeRoadTexture(w);
-  const roadMatNS = new THREE.MeshStandardMaterial({ map: roadTexCache[w.id], roughness: 0.85, metalness: 0.06 });
+  const roadNormal = getRoadNormalMap();
+  const roadMatNS = new THREE.MeshStandardMaterial({ map: roadTexCache[w.id], normalMap: roadNormal, normalScale: new THREE.Vector2(0.65, 0.65), roughness: 0.85, metalness: 0.06 });
   roadMaterials.push(roadMatNS);
-  const roadPlainMat = new THREE.MeshStandardMaterial({ color: w.roadColor, roughness: 0.85, metalness: 0.06 });
+  const roadPlainMat = new THREE.MeshStandardMaterial({ color: w.roadColor, normalMap: roadNormal, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.85, metalness: 0.06 });
   roadMaterials.push(roadPlainMat);
   const stripeMat = new THREE.MeshBasicMaterial({ color: w.stripeColor });
   const edgeMat = new THREE.MeshBasicMaterial({ color: w.edgeColor });
@@ -1846,7 +1932,9 @@ function buildOpenWorld(worldIndex) {
   }
 
   // Fill every city block between intersections with themed scenery
-  const rockMat = new THREE.MeshStandardMaterial({ color: 0xa64b32, roughness: 0.96 });
+  const bldgNormal = getBuildingNormalMap();
+  const contNormal = getContainerNormalMap();
+  const rockMat = new THREE.MeshStandardMaterial({ color: 0xa64b32, normalMap: getTerrainNormalMap({ id: 'canyon' }), normalScale: new THREE.Vector2(1.0, 1.0), roughness: 0.96 });
   const craneMat = new THREE.MeshStandardMaterial({ color: 0xc44536, metalness: 0.5 });
   for (let bx = GRID_MIN; bx < GRID_MAX; bx++) {
     for (let bz = GRID_MIN; bz < GRID_MAX; bz++) {
@@ -1857,11 +1945,11 @@ function buildOpenWorld(worldIndex) {
         addPalm(worldGroup, cx - 22, cz - 22, -0.14);
         addPalm(worldGroup, cx + 22, cz + 22, 0.14);
         const h = 10 + ((Math.abs(bx * 7 + bz * 3) % 4) * 5);
-        const bldg = new THREE.Mesh(boxGeo(28, h, 26), new THREE.MeshStandardMaterial({ map: buildingTexDay, roughness: 0.72 }));
+        const bldg = new THREE.Mesh(boxGeo(28, h, 26), new THREE.MeshStandardMaterial({ map: buildingTexDay, normalMap: bldgNormal, normalScale: new THREE.Vector2(0.75, 0.75), roughness: 0.72 }));
         bldg.position.set(cx, h / 2, cz); worldGroup.add(bldg);
       } else if (w.id === 'neon') {
         const h = 24 + ((Math.abs(bx * 5 + bz * 11) % 5) * 11);
-        const t = new THREE.Mesh(boxGeo(28, h, 28), new THREE.MeshStandardMaterial({ map: buildingTexNeon, roughness: 0.45 }));
+        const t = new THREE.Mesh(boxGeo(28, h, 28), new THREE.MeshStandardMaterial({ map: buildingTexNeon, normalMap: bldgNormal, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.45 }));
         t.position.set(cx, h / 2, cz); worldGroup.add(t);
         const crown = new THREE.Mesh(boxGeo(29, 1.1, 29), new THREE.MeshBasicMaterial({ color: (bx + bz) % 2 === 0 ? 0x2cf2ff : 0xff2e88 }));
         crown.position.set(cx, h - 0.6, cz); worldGroup.add(crown);
@@ -1869,13 +1957,13 @@ function buildOpenWorld(worldIndex) {
         const h = 16 + ((Math.abs(bx * 9 + bz * 5) % 4) * 8);
         const m = new THREE.Mesh(boxGeo(34, h, 32), rockMat);
         m.position.set(cx, h / 2, cz); worldGroup.add(m);
-        const cap = new THREE.Mesh(boxGeo(24, 5, 22), new THREE.MeshStandardMaterial({ color: 0xc96c45, roughness: 0.94 }));
+        const cap = new THREE.Mesh(boxGeo(24, 5, 22), new THREE.MeshStandardMaterial({ color: 0xc96c45, normalMap: rockMat.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.94 }));
         cap.position.set(cx, h + 2.5, cz); worldGroup.add(cap);
       } else {
         // Dockyard containers & gantry crane
         for (let l = 0; l < 2 + ((Math.abs(bx + bz)) % 2); l++) {
           const tex = containerTexList[(Math.abs(bx * 3 + bz + l)) % containerTexList.length];
-          const cont = new THREE.Mesh(boxGeo(6, 3.4, 14), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.68 }));
+          const cont = new THREE.Mesh(boxGeo(6, 3.4, 14), new THREE.MeshStandardMaterial({ map: tex, normalMap: contNormal, normalScale: new THREE.Vector2(1.0, 1.0), roughness: 0.68 }));
           cont.position.set(cx - 10, 1.7 + l * 3.45, cz); worldGroup.add(cont);
           const cont2 = cont.clone(); cont2.position.set(cx + 10, 1.7 + l * 3.45, cz); worldGroup.add(cont2);
         }
@@ -1976,13 +2064,22 @@ function buildCrashJunctionWorld(jIdx) {
   playerCar.stripeMat.color.setHex(w.carStripe);
   if (store.settings.timeMode !== 'auto') store.settings.timeMode = w.defaultTime;
 
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(460, 460), new THREE.MeshStandardMaterial({ map: makeTerrainTexture(w), roughness: 0.95 }));
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(460, 460),
+    new THREE.MeshStandardMaterial({
+      map: makeTerrainTexture(w),
+      normalMap: getTerrainNormalMap(w),
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughness: 0.95
+    })
+  );
   ground.rotation.x = -Math.PI / 2; ground.position.y = -0.04; worldGroup.add(ground);
 
   if (!roadTexCache[w.id]) roadTexCache[w.id] = makeRoadTexture(w);
-  const roadMat = new THREE.MeshStandardMaterial({ map: roadTexCache[w.id], roughness: 0.85, metalness: 0.06 });
+  const roadNormal = getRoadNormalMap();
+  const roadMat = new THREE.MeshStandardMaterial({ map: roadTexCache[w.id], normalMap: roadNormal, normalScale: new THREE.Vector2(0.65, 0.65), roughness: 0.85, metalness: 0.06 });
   roadMaterials.push(roadMat);
-  const crossRoadMat = new THREE.MeshStandardMaterial({ color: w.roadColor, roughness: 0.86, metalness: 0.06 });
+  const crossRoadMat = new THREE.MeshStandardMaterial({ color: w.roadColor, normalMap: roadNormal, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.86, metalness: 0.06 });
   roadMaterials.push(crossRoadMat);
 
   const zRoad = new THREE.Mesh(new THREE.PlaneGeometry(22, 220), roadMat);
@@ -2005,18 +2102,21 @@ function buildCrashJunctionWorld(jIdx) {
   const pad = new THREE.Mesh(new THREE.PlaneGeometry(28, 32), crossRoadMat);
   pad.rotation.x = -Math.PI / 2; pad.position.set(0, 0.03, 2); worldGroup.add(pad);
 
+  const bldgNormal = getBuildingNormalMap();
+  const contNormal = getContainerNormalMap();
+  const canyonNormal = getTerrainNormalMap({ id: 'canyon' });
   [[-24, -24], [24, -24], [-24, 24], [24, 24]].forEach(([cx, cz]) => {
     if (w.id === 'beach') { addPalm(worldGroup, cx, cz, cx < 0 ? -0.15 : 0.15); addLamp(worldGroup, cx * 0.72, cz * 0.72, 0xffd27a, cx < 0 ? -1 : 1); }
     else if (w.id === 'neon') {
       const h = 28 + Math.abs(cx);
-      const t = new THREE.Mesh(boxGeo(14, h, 14), new THREE.MeshStandardMaterial({ map: buildingTexNeon }));
+      const t = new THREE.Mesh(boxGeo(14, h, 14), new THREE.MeshStandardMaterial({ map: buildingTexNeon, normalMap: bldgNormal, normalScale: new THREE.Vector2(0.85, 0.85) }));
       t.position.set(cx * 1.4, h / 2, cz * 1.4); worldGroup.add(t);
       addLamp(worldGroup, cx * 0.65, cz * 0.65, cz < 0 ? 0x2cf2ff : 0xff2e88, cx < 0 ? -1 : 1);
     } else if (w.id === 'canyon') {
-      const m = new THREE.Mesh(boxGeo(20, 22, 20), new THREE.MeshStandardMaterial({ color: 0xa64b32, roughness: 0.96 }));
+      const m = new THREE.Mesh(boxGeo(20, 22, 20), new THREE.MeshStandardMaterial({ color: 0xa64b32, normalMap: canyonNormal, normalScale: new THREE.Vector2(1.0, 1.0), roughness: 0.96 }));
       m.position.set(cx * 1.4, 11, cz * 1.4); worldGroup.add(m);
     } else {
-      const cont = new THREE.Mesh(boxGeo(5.5, 4.2, 12), new THREE.MeshStandardMaterial({ map: containerTexList[(cx > 0 ? 1 : 0) + (cz > 0 ? 2 : 0)] }));
+      const cont = new THREE.Mesh(boxGeo(5.5, 4.2, 12), new THREE.MeshStandardMaterial({ map: containerTexList[(cx > 0 ? 1 : 0) + (cz > 0 ? 2 : 0)], normalMap: contNormal, normalScale: new THREE.Vector2(1.0, 1.0) }));
       cont.position.set(cx * 1.1, 2.1, cz * 1.1); worldGroup.add(cont);
       addLamp(worldGroup, cx * 0.7, cz * 0.7, 0xffb36b, cx < 0 ? -1 : 1);
     }
