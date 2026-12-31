@@ -78,11 +78,12 @@
   }
 
   function createTrafficMaterials(THREE, colorHex) {
+    const S3D = global.CarSculpt3D;
     return {
-      mat: new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.28, metalness: 0.52, envMapIntensity: 1.25 }),
+      mat: S3D ? S3D.makePaintMaterial(THREE, colorHex, { roughness: 0.24, metalness: 0.55, clearcoat: 0.9, clearcoatRoughness: 0.08 }) : new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.28, metalness: 0.52, envMapIntensity: 1.25 }),
       trimMat: new THREE.MeshStandardMaterial({ color: 0x1e2026, roughness: 0.72, metalness: 0.25 }),
       chromeMat: new THREE.MeshStandardMaterial({ color: 0xe2e8ee, roughness: 0.16, metalness: 0.9 }),
-      glass: new THREE.MeshStandardMaterial({ color: 0x111926, roughness: 0.10, metalness: 0.85, envMapIntensity: 1.4 }),
+      glass: THREE.MeshPhysicalMaterial ? new THREE.MeshPhysicalMaterial({ color: 0x111926, roughness: 0.08, metalness: 0.15, clearcoat: 1.0, transparent: true, opacity: 0.54, envMapIntensity: 1.5 }) : new THREE.MeshStandardMaterial({ color: 0x111926, roughness: 0.10, metalness: 0.85, envMapIntensity: 1.4 }),
       wheelMat: new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.92 }),
       tailMat: new THREE.MeshBasicMaterial({ color: 0xbb2222 }),
       headMat: new THREE.MeshBasicMaterial({ color: 0xfff3bd })
@@ -112,85 +113,99 @@
     return { mesh: g, w, h, len, value, mass, kind, tailMat: m.tailMat };
   }
 
-  // 1. Sleek 80s Low-Slung Sports Coupe
+  // 1. Sleek 80s Low-Slung Sports Coupe (3D Lofted + Tapered Greenhouse)
   function buildSports(colorHex = 0xe63946, THREEArg, helpersArg) {
     const THREE = THREEArg || global.THREE;
     const hlp = resolveHelpers(THREE, helpersArg);
+    const S3D = global.CarSculpt3D;
     const m = createTrafficMaterials(THREE, colorHex);
     const g = new THREE.Group();
 
     const w = 1.92, h = 1.26, len = 4.46, value = 42000, mass = 0.95;
 
-    const pts = [
+    const bodyMesh = S3D ? S3D.makeLoftedBody(THREE, [
+      { z: -2.23, yBot: 0.28, yMid: 0.46, yTop: 0.54, crown: 0.56, wBot: 0.76, wMid: 0.84, wTop: 0.73 },
+      { z: -1.72, yBot: 0.26, yMid: 0.58, yTop: 0.71, crown: 0.74, wBot: 0.89, wMid: 0.96, wTop: 0.86 },
+      { z: -0.90, yBot: 0.25, yMid: 0.64, yTop: 0.79, crown: 0.82, wBot: 0.88, wMid: 0.95, wTop: 0.86 },
+      { z:  0.40, yBot: 0.25, yMid: 0.66, yTop: 0.81, crown: 0.84, wBot: 0.88, wMid: 0.95, wTop: 0.86 },
+      { z:  1.34, yBot: 0.27, yMid: 0.70, yTop: 0.86, crown: 0.88, wBot: 0.92, wMid: 0.99, wTop: 0.89 },
+      { z:  2.23, yBot: 0.30, yMid: 0.62, yTop: 0.79, crown: 0.81, wBot: 0.80, wMid: 0.90, wTop: 0.80 }
+    ], m.mat) : hlp.makeSideProfileMesh([
       [-2.23, 0.28], [-2.18, 0.56], [-1.72, 0.72], [-0.90, 0.80],
-      [-0.36, 1.24], [0.54, 1.24], [1.24, 0.86], [2.14, 0.82],
-      [2.23, 0.58], [2.18, 0.28]
-    ];
-    const bodyMesh = hlp.makeSideProfileMesh(pts, 1.84, 0.05, m.mat);
-    bodyMesh.castShadow = true; bodyMesh.receiveShadow = true; g.add(bodyMesh);
+      [1.24, 0.86], [2.14, 0.82], [2.23, 0.58], [2.18, 0.28]
+    ], 1.84, 0.05, m.mat);
+    g.add(bodyMesh);
 
-    const gl = new THREE.Mesh(hlp.boxGeo(1.68, 0.32, 1.32), m.glass);
-    gl.position.set(0, 1.02, 0.10); g.add(gl);
-    const fW = new THREE.Mesh(hlp.boxGeo(1.62, 0.04, 0.78), m.glass);
-    fW.position.set(0, 1.02, -0.64); fW.rotation.x = 0.58; g.add(fW);
+    if (S3D) {
+      g.add(S3D.makeSculptedGreenhouse(THREE, {
+        zFrontBase: -0.92, zRoofFront: -0.34, zRoofRear: 0.52, zRearBase: 1.72,
+        yBelt: 0.78, yRoof: 1.24, wBelt: 0.84, wRoof: 0.65, fastback: true, chromeMat: m.chromeMat
+      }, m.mat, m.glass, m.trimMat));
+    }
 
     // Pop-up headlight housings & front chin splitter
     [-0.62, 0.62].forEach(px => {
       const pod = new THREE.Mesh(hlp.boxGeo(0.32, 0.10, 0.22), m.trimMat);
-      pod.position.set(px, 0.64, -2.06); g.add(pod);
+      pod.position.set(px, 0.62, -2.02); g.add(pod);
     });
-    const splitter = new THREE.Mesh(hlp.boxGeo(1.90, 0.06, 0.22), m.trimMat);
-    splitter.position.set(0, 0.24, -2.22); g.add(splitter);
+    const splitter = new THREE.Mesh(hlp.boxGeo(1.82, 0.06, 0.22), m.trimMat);
+    splitter.position.set(0, 0.24, -2.20); g.add(splitter);
 
     // Rear louvers & lip spoiler
     for (let i = 0; i < 4; i++) {
-      const slat = new THREE.Mesh(hlp.boxGeo(1.42, 0.03, 0.14), m.trimMat);
+      const slat = new THREE.Mesh(hlp.boxGeo(1.26, 0.03, 0.14), m.trimMat);
       slat.position.set(0, 1.14 - i * 0.06, 0.68 + i * 0.20);
       slat.rotation.x = 0.28; g.add(slat);
     }
-    const wing = new THREE.Mesh(hlp.boxGeo(1.86, 0.08, 0.22), m.trimMat);
-    wing.position.set(0, 0.92, 2.08); wing.rotation.x = -0.22; g.add(wing);
+    const wing = new THREE.Mesh(hlp.boxGeo(1.76, 0.08, 0.22), m.trimMat);
+    wing.position.set(0, 0.90, 2.08); wing.rotation.x = -0.22; g.add(wing);
 
     const wheelCoords = [[-0.94, -1.34], [0.94, -1.34], [-0.94, 1.34], [0.94, 1.34]];
     return finalizeTraffic(THREE, g, w, h, len, value, mass, 'sports', 0.35, 0.26, wheelCoords, m, hlp);
   }
 
-  // 2. Classic Boxy 4x4 SUV with Roof Rack & Rear-Mounted Spare Tire
+  // 2. Classic 4x4 SUV with Roof Rack & Rear-Mounted Spare Tire (3D Lofted + Tapered Greenhouse)
   function buildSUV(colorHex = 0x3b6e52, THREEArg, helpersArg) {
     const THREE = THREEArg || global.THREE;
     const hlp = resolveHelpers(THREE, helpersArg);
+    const S3D = global.CarSculpt3D;
     const m = createTrafficMaterials(THREE, colorHex);
     const g = new THREE.Group();
 
     const w = 2.04, h = 1.88, len = 4.78, value = 36000, mass = 1.55;
 
-    const lowerPts = [
-      [-2.39, 0.40], [-2.35, 0.98], [-2.08, 1.12], [-1.02, 1.16],
-      [-0.72, 1.82], [2.16, 1.82], [2.36, 1.66], [2.39, 0.40]
-    ];
-    const bodyMesh = hlp.makeSideProfileMesh(lowerPts, 1.94, 0.06, m.mat);
-    bodyMesh.castShadow = true; bodyMesh.receiveShadow = true; g.add(bodyMesh);
+    const bodyMesh = S3D ? S3D.makeLoftedBody(THREE, [
+      { z: -2.39, yBot: 0.40, yMid: 0.80, yTop: 0.98, crown: 1.01, wBot: 0.86, wMid: 0.94, wTop: 0.86 },
+      { z: -1.80, yBot: 0.38, yMid: 0.86, yTop: 1.10, crown: 1.13, wBot: 0.94, wMid: 1.01, wTop: 0.93 },
+      { z: -0.96, yBot: 0.38, yMid: 0.88, yTop: 1.14, crown: 1.16, wBot: 0.94, wMid: 1.01, wTop: 0.94 },
+      { z:  1.42, yBot: 0.38, yMid: 0.88, yTop: 1.14, crown: 1.16, wBot: 0.94, wMid: 1.01, wTop: 0.94 },
+      { z:  2.39, yBot: 0.42, yMid: 0.84, yTop: 1.10, crown: 1.12, wBot: 0.88, wMid: 0.96, wTop: 0.88 }
+    ], m.mat) : hlp.makeSideProfileMesh([
+      [-2.39, 0.40], [-2.35, 0.98], [-2.08, 1.12], [-1.02, 1.16], [2.36, 1.16], [2.39, 0.40]
+    ], 1.94, 0.06, m.mat);
+    g.add(bodyMesh);
 
-    // Greenhouse wrap-around windows
-    const sideWin = new THREE.Mesh(hlp.boxGeo(2.02, 0.48, 2.84), m.glass);
-    sideWin.position.set(0, 1.46, 0.64); g.add(sideWin);
-    const fW = new THREE.Mesh(hlp.boxGeo(1.80, 0.04, 0.72), m.glass);
-    fW.position.set(0, 1.46, -0.88); fW.rotation.x = 1.10; g.add(fW);
+    if (S3D) {
+      g.add(S3D.makeSculptedGreenhouse(THREE, {
+        zFrontBase: -1.00, zRoofFront: -0.68, zRoofRear: 2.08, zRearBase: 2.34,
+        yBelt: 1.12, yRoof: 1.82, wBelt: 0.92, wRoof: 0.78, fastback: false, chromeMat: m.chromeMat
+      }, m.mat, m.glass, m.trimMat));
+    }
 
     // Roof rack rails & crossbars
-    [-0.76, 0.76].forEach(rx => {
-      const rail = new THREE.Mesh(hlp.boxGeo(0.06, 0.08, 2.45), m.trimMat);
-      rail.position.set(rx, 1.90, 0.76); g.add(rail);
+    [-0.68, 0.68].forEach(rx => {
+      const rail = new THREE.Mesh(hlp.boxGeo(0.06, 0.08, 2.35), m.trimMat);
+      rail.position.set(rx, 1.90, 0.72); g.add(rail);
     });
     [-0.20, 0.60, 1.40].forEach(rz => {
-      const bar = new THREE.Mesh(hlp.boxGeo(1.56, 0.05, 0.08), m.trimMat);
+      const bar = new THREE.Mesh(hlp.boxGeo(1.42, 0.05, 0.08), m.trimMat);
       bar.position.set(0, 1.91, rz); g.add(bar);
     });
 
     // Rugged bumpers & grille
-    const fB = new THREE.Mesh(hlp.boxGeo(2.06, 0.18, 0.22), m.trimMat);
+    const fB = new THREE.Mesh(hlp.boxGeo(1.94, 0.18, 0.22), m.trimMat);
     fB.position.set(0, 0.46, -2.44); g.add(fB);
-    const rB = new THREE.Mesh(hlp.boxGeo(2.06, 0.18, 0.22), m.trimMat);
+    const rB = new THREE.Mesh(hlp.boxGeo(1.94, 0.18, 0.22), m.trimMat);
     rB.position.set(0, 0.46, 2.44); g.add(rB);
     const gr = new THREE.Mesh(hlp.boxGeo(1.42, 0.28, 0.08), m.chromeMat);
     gr.position.set(0, 0.80, -2.39); g.add(gr);
@@ -207,43 +222,45 @@
     return finalizeTraffic(THREE, g, w, h, len, value, mass, 'suv', 0.41, 0.28, wheelCoords, m, hlp);
   }
 
-  // 3. Retro 70s/80s Highway Patrol Cruiser
+  // 3. Retro 70s/80s Highway Patrol Cruiser (3D Lofted + Tapered Greenhouse)
   function buildPolice(colorHex = 0x16181e, THREEArg, helpersArg) {
     const THREE = THREEArg || global.THREE;
     const hlp = resolveHelpers(THREE, helpersArg);
+    const S3D = global.CarSculpt3D;
     const m = createTrafficMaterials(THREE, colorHex);
-    const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf4f5f7, roughness: 0.26, metalness: 0.35, envMapIntensity: 1.2 });
+    const whiteMat = S3D ? S3D.makePaintMaterial(THREE, 0xf4f5f7, { roughness: 0.24, metalness: 0.35, clearcoat: 0.9 }) : new THREE.MeshStandardMaterial({ color: 0xf4f5f7, roughness: 0.26, metalness: 0.35, envMapIntensity: 1.2 });
     const redBeaconMat = new THREE.MeshBasicMaterial({ color: 0xff2b2b });
     const blueBeaconMat = new THREE.MeshBasicMaterial({ color: 0x2b7bff });
     const g = new THREE.Group();
 
     const w = 1.98, h = 1.44, len = 4.92, value = 48000, mass = 1.25;
 
-    const carPts = [
-      [-2.46, 0.34], [-2.40, 0.74], [-2.12, 0.86], [-1.08, 0.90],
-      [-0.50, 1.38], [0.70, 1.38], [1.30, 0.92], [2.28, 0.86],
-      [2.46, 0.66], [2.42, 0.34]
-    ];
-    const bodyMesh = hlp.makeSideProfileMesh(carPts, 1.88, 0.06, m.mat);
-    bodyMesh.castShadow = true; bodyMesh.receiveShadow = true; g.add(bodyMesh);
+    const bodyMesh = S3D ? S3D.makeLoftedBody(THREE, [
+      { z: -2.46, yBot: 0.34, yMid: 0.62, yTop: 0.78, crown: 0.81, wBot: 0.82, wMid: 0.90, wTop: 0.80 },
+      { z: -1.80, yBot: 0.32, yMid: 0.70, yTop: 0.88, crown: 0.91, wBot: 0.92, wMid: 0.99, wTop: 0.89 },
+      { z: -1.04, yBot: 0.32, yMid: 0.72, yTop: 0.90, crown: 0.93, wBot: 0.91, wMid: 0.98, wTop: 0.89 },
+      { z:  1.30, yBot: 0.32, yMid: 0.72, yTop: 0.91, crown: 0.94, wBot: 0.92, wMid: 0.99, wTop: 0.89 },
+      { z:  2.46, yBot: 0.36, yMid: 0.66, yTop: 0.84, crown: 0.86, wBot: 0.84, wMid: 0.92, wTop: 0.82 }
+    ], m.mat) : hlp.makeSideProfileMesh([
+      [-2.46, 0.34], [-2.40, 0.74], [-2.12, 0.86], [2.28, 0.86], [2.46, 0.66], [2.42, 0.34]
+    ], 1.88, 0.06, m.mat);
+    g.add(bodyMesh);
 
-    // Two-tone white doors & white roof cap
-    const whiteRoof = new THREE.Mesh(hlp.boxGeo(1.78, 0.05, 1.18), whiteMat);
-    whiteRoof.position.set(0, 1.42, 0.10); g.add(whiteRoof);
-    const whiteDoors = new THREE.Mesh(hlp.boxGeo(1.94, 0.48, 1.56), whiteMat);
+    if (S3D) {
+      g.add(S3D.makeSculptedGreenhouse(THREE, {
+        zFrontBase: -1.06, zRoofFront: -0.50, zRoofRear: 0.70, zRearBase: 1.48,
+        yBelt: 0.89, yRoof: 1.38, wBelt: 0.88, wRoof: 0.70, fastback: false, chromeMat: m.chromeMat
+      }, whiteMat, m.glass, m.trimMat));
+    }
+
+    // Two-tone white doors
+    const whiteDoors = new THREE.Mesh(hlp.boxGeo(1.94, 0.44, 1.54), whiteMat);
     whiteDoors.position.set(0, 0.62, 0.06); g.add(whiteDoors);
 
-    const gl = new THREE.Mesh(hlp.boxGeo(1.70, 0.36, 1.60), m.glass);
-    gl.position.set(0, 1.14, 0.10); g.add(gl);
-    const fW = new THREE.Mesh(hlp.boxGeo(1.66, 0.04, 0.70), m.glass);
-    fW.position.set(0, 1.14, -0.78); fW.rotation.x = 0.72; g.add(fW);
-    const rW = new THREE.Mesh(hlp.boxGeo(1.66, 0.04, 0.70), m.glass);
-    rW.position.set(0, 1.14, 0.98); rW.rotation.x = -0.68; g.add(rW);
-
     // Chrome bumpers + heavy front pushbar
-    const fB = new THREE.Mesh(hlp.boxGeo(2.00, 0.15, 0.18), m.chromeMat);
+    const fB = new THREE.Mesh(hlp.boxGeo(1.90, 0.15, 0.18), m.chromeMat);
     fB.position.set(0, 0.42, -2.52); g.add(fB);
-    const rB = new THREE.Mesh(hlp.boxGeo(2.00, 0.15, 0.18), m.chromeMat);
+    const rB = new THREE.Mesh(hlp.boxGeo(1.90, 0.15, 0.18), m.chromeMat);
     rB.position.set(0, 0.42, 2.52); g.add(rB);
     [-0.42, 0.42].forEach(px => {
       const pb = new THREE.Mesh(hlp.boxGeo(0.09, 0.34, 0.14), m.trimMat);
@@ -256,14 +273,14 @@
     gr.position.set(0, 0.64, -2.47); g.add(gr);
 
     // Red/Blue Roof Lightbar with center speaker housing
-    const barMount = new THREE.Mesh(hlp.boxGeo(1.36, 0.05, 0.24), m.trimMat);
-    barMount.position.set(0, 1.46, 0.06); g.add(barMount);
-    const redPod = new THREE.Mesh(hlp.boxGeo(0.52, 0.12, 0.22), redBeaconMat);
-    redPod.position.set(-0.42, 1.53, 0.06); g.add(redPod);
-    const bluePod = new THREE.Mesh(hlp.boxGeo(0.52, 0.12, 0.22), blueBeaconMat);
-    bluePod.position.set(0.42, 1.53, 0.06); g.add(bluePod);
-    const speaker = new THREE.Mesh(hlp.boxGeo(0.28, 0.13, 0.24), m.chromeMat);
-    speaker.position.set(0, 1.53, 0.06); g.add(speaker);
+    const barMount = new THREE.Mesh(hlp.boxGeo(1.28, 0.05, 0.24), m.trimMat);
+    barMount.position.set(0, 1.44, 0.06); g.add(barMount);
+    const redPod = new THREE.Mesh(hlp.boxGeo(0.48, 0.12, 0.22), redBeaconMat);
+    redPod.position.set(-0.38, 1.51, 0.06); g.add(redPod);
+    const bluePod = new THREE.Mesh(hlp.boxGeo(0.48, 0.12, 0.22), blueBeaconMat);
+    bluePod.position.set(0.38, 1.51, 0.06); g.add(bluePod);
+    const speaker = new THREE.Mesh(hlp.boxGeo(0.26, 0.13, 0.24), m.chromeMat);
+    speaker.position.set(0, 1.51, 0.06); g.add(speaker);
 
     const wheelCoords = [[-0.97, -1.44], [0.97, -1.44], [-0.97, 1.44], [0.97, 1.44]];
     return finalizeTraffic(THREE, g, w, h, len, value, mass, 'police', 0.36, 0.26, wheelCoords, m, hlp);

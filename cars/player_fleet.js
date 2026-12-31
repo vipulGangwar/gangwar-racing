@@ -86,13 +86,14 @@
   }
 
   function createSharedMaterials(THREE, bodyHex, stripeHex) {
+    const S3D = global.CarSculpt3D;
     return {
-      paintMat: new THREE.MeshStandardMaterial({ color: bodyHex, metalness: 0.65, roughness: 0.19, envMapIntensity: 1.48 }),
-      stripeMat: new THREE.MeshStandardMaterial({ color: stripeHex, metalness: 0.25, roughness: 0.28, envMapIntensity: 1.15 }),
-      chromeMat: new THREE.MeshStandardMaterial({ color: 0xe6ebf0, metalness: 0.92, roughness: 0.14, envMapIntensity: 1.6 }),
-      trimMat: new THREE.MeshStandardMaterial({ color: 0x1b1d22, metalness: 0.35, roughness: 0.64 }),
-      glassMat: new THREE.MeshStandardMaterial({ color: 0x0f1724, metalness: 0.88, roughness: 0.08, transparent: true, opacity: 0.86, envMapIntensity: 1.5 }),
-      tireMat: new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.92 }),
+      paintMat: S3D ? S3D.makePaintMaterial(THREE, bodyHex, { metalness: 0.65, roughness: 0.19, clearcoat: 1.0, clearcoatRoughness: 0.05 }) : new THREE.MeshStandardMaterial({ color: bodyHex, metalness: 0.65, roughness: 0.19, envMapIntensity: 1.48 }),
+      stripeMat: S3D ? S3D.makePaintMaterial(THREE, stripeHex, { metalness: 0.25, roughness: 0.26, clearcoat: 0.85, clearcoatRoughness: 0.08 }) : new THREE.MeshStandardMaterial({ color: stripeHex, metalness: 0.25, roughness: 0.28, envMapIntensity: 1.15 }),
+      chromeMat: new THREE.MeshStandardMaterial({ color: 0xe6ebf0, metalness: 0.94, roughness: 0.12, envMapIntensity: 1.65 }),
+      trimMat: new THREE.MeshStandardMaterial({ color: 0x1b1d22, metalness: 0.35, roughness: 0.60 }),
+      glassMat: THREE.MeshPhysicalMaterial ? new THREE.MeshPhysicalMaterial({ color: 0x0f1928, metalness: 0.15, roughness: 0.06, clearcoat: 1.0, transparent: true, opacity: 0.52, envMapIntensity: 1.6 }) : new THREE.MeshStandardMaterial({ color: 0x0f1724, metalness: 0.88, roughness: 0.08, transparent: true, opacity: 0.55, envMapIntensity: 1.5 }),
+      tireMat: new THREE.MeshStandardMaterial({ color: 0x141518, roughness: 0.90 }),
       turnLMat: new THREE.MeshBasicMaterial({ color: 0x553308 }),
       turnRMat: new THREE.MeshBasicMaterial({ color: 0x553308 }),
       reverseMat: new THREE.MeshBasicMaterial({ color: 0x3a3d42 }),
@@ -201,33 +202,38 @@
     const body = new THREE.Group();
     root.add(body);
 
-    // Sharp wedge lower silhouette (X = z: -2.34 front -> +2.34 rear)
-    const lowerPts = [
+    // True 3D Lofted Sharp Wedge Supercar Body (razor nose, pinched waist, wide rear haunches)
+    const S3D = global.CarSculpt3D;
+    const chassis = S3D ? S3D.makeLoftedBody(THREE, [
+      { z: -2.34, yBot: 0.24, yMid: 0.38, yTop: 0.45, crown: 0.46, wBot: 0.78, wMid: 0.86, wTop: 0.74 },
+      { z: -1.95, yBot: 0.23, yMid: 0.48, yTop: 0.60, crown: 0.62, wBot: 0.90, wMid: 0.98, wTop: 0.88 },
+      { z: -1.38, yBot: 0.22, yMid: 0.56, yTop: 0.70, crown: 0.72, wBot: 0.94, wMid: 1.02, wTop: 0.92 },
+      { z: -0.82, yBot: 0.21, yMid: 0.60, yTop: 0.75, crown: 0.77, wBot: 0.92, wMid: 0.98, wTop: 0.90 },
+      { z:  0.30, yBot: 0.21, yMid: 0.64, yTop: 0.79, crown: 0.81, wBot: 0.93, wMid: 1.00, wTop: 0.91 },
+      { z:  1.28, yBot: 0.24, yMid: 0.68, yTop: 0.86, crown: 0.87, wBot: 0.98, wMid: 1.07, wTop: 0.96 },
+      { z:  2.18, yBot: 0.27, yMid: 0.66, yTop: 0.84, crown: 0.85, wBot: 0.92, wMid: 1.01, wTop: 0.91 },
+      { z:  2.34, yBot: 0.30, yMid: 0.58, yTop: 0.76, crown: 0.77, wBot: 0.84, wMid: 0.94, wTop: 0.84 }
+    ], m.paintMat) : makeSideProfileMesh([
       [-2.34, 0.24], [-2.28, 0.44], [-1.85, 0.62], [-0.95, 0.74],
-      [0.42, 0.78], [1.22, 0.86], [2.22, 0.84], [2.34, 0.56],
-      [2.28, 0.26], [1.82, 0.24], [1.72, 0.56], [0.98, 0.56],
-      [0.88, 0.21], [-0.98, 0.21], [-1.08, 0.54], [-1.74, 0.54], [-1.84, 0.24]
-    ];
-    const chassis = makeSideProfileMesh(lowerPts, 1.98, 0.05, m.paintMat);
+      [0.42, 0.78], [1.22, 0.86], [2.22, 0.84], [2.34, 0.56], [2.28, 0.26]
+    ], 1.98, 0.05, m.paintMat);
     chassis.castShadow = true; chassis.receiveShadow = true;
     body.add(chassis);
 
     // Ground-effect underbody splitter & rear venturi diffuser
-    const underPan = new THREE.Mesh(boxGeo(1.94, 0.10, 4.30), m.trimMat);
+    const underPan = new THREE.Mesh(boxGeo(1.88, 0.10, 4.30), m.trimMat);
     underPan.position.set(0, 0.21, 0); body.add(underPan);
-    const splitter = new THREE.Mesh(boxGeo(2.04, 0.05, 0.34), m.trimMat);
-    splitter.position.set(0, 0.19, -2.26); body.add(splitter);
+    const splitter = new THREE.Mesh(boxGeo(1.94, 0.05, 0.34), m.trimMat);
+    splitter.position.set(0, 0.19, -2.24); body.add(splitter);
     [-0.44, -0.15, 0.15, 0.44].forEach(fx => {
       const fin = new THREE.Mesh(boxGeo(0.04, 0.16, 0.32), m.trimMat);
       fin.position.set(fx, 0.24, 2.24); body.add(fin);
     });
 
-    // Wide rear haunches & side NACA cooling intakes
+    // Side NACA cooling intakes
     [-0.99, 0.99].forEach(sx => {
-      const haunch = new THREE.Mesh(boxGeo(0.14, 0.34, 1.52), m.paintMat);
-      haunch.position.set(sx, 0.66, 1.38); body.add(haunch);
       const intake = new THREE.Mesh(boxGeo(0.08, 0.22, 0.56), m.trimMat);
-      intake.position.set(sx + (sx > 0 ? 0.04 : -0.04), 0.66, 0.72); body.add(intake);
+      intake.position.set(sx + (sx > 0 ? 0.02 : -0.02), 0.62, 0.72); body.add(intake);
     });
 
     // Wheel-well liners & sharp angular arch flares
@@ -237,27 +243,23 @@
     ].forEach(wa => {
       const well = new THREE.Mesh(cylGeo(wa.r - 0.01, wa.r - 0.01, 0.36, 16), m.trimMat);
       well.rotation.z = Math.PI / 2; well.position.set(wa.x * 0.88, 0.38, wa.z); body.add(well);
-      const flare = new THREE.Mesh(new THREE.TorusGeometry(wa.r, 0.046, 8, 16, Math.PI), m.paintMat);
+      const flare = new THREE.Mesh(new THREE.TorusGeometry(wa.r, 0.046, 8, 18, Math.PI), m.paintMat);
       flare.rotation.y = Math.PI / 2; flare.position.set(wa.x, 0.39, wa.z); body.add(flare);
     });
 
-    // Ultra-low cab-forward wedge cabin + rear engine louvers
-    const cabin = new THREE.Group();
-    const roofPts = [
-      [-1.08, 0.72], [-0.36, 1.15], [0.48, 1.15], [1.96, 0.84],
-      [1.82, 0.79], [0.44, 1.06], [-0.32, 1.06], [-0.94, 0.72]
-    ];
-    const roofShell = makeSideProfileMesh(roofPts, 1.68, 0.04, m.paintMat);
-    roofShell.castShadow = true; cabin.add(roofShell);
-
-    const glassPts = [
-      [-1.00, 0.74], [-0.35, 1.11], [0.46, 1.11], [1.56, 0.85]
-    ];
-    const glassCore = makeSideProfileMesh(glassPts, 1.58, 0.02, m.glassMat);
-    cabin.add(glassCore);
-
-    const fGlass = new THREE.Mesh(boxGeo(1.56, 0.04, 0.86), m.glassMat);
-    fGlass.position.set(0, 0.94, -0.71); fGlass.rotation.x = 0.54; cabin.add(fGlass);
+    // Ultra-low cab-forward 3D tapered wedge cabin + visible cockpit
+    const cabin = S3D ? S3D.makeSculptedGreenhouse(THREE, {
+      zFrontBase: -1.06,
+      zRoofFront: -0.34,
+      zRoofRear: 0.48,
+      zRearBase: 1.82,
+      yBelt: 0.72,
+      yRoof: 1.16,
+      wBelt: 0.88,
+      wRoof: 0.68,
+      fastback: true,
+      chromeMat: m.chromeMat
+    }, m.paintMat, m.glassMat, m.trimMat) : new THREE.Group();
 
     // Rear mid-engine matte black louvers
     for (let i = 0; i < 6; i++) {
@@ -447,18 +449,25 @@
     root.add(body);
 
     // Lifted rally coupe lower body (higher ground clearance y=0.42)
-    const lowerPts = [
+    const S3D = global.CarSculpt3D;
+    const chassis = S3D ? S3D.makeLoftedBody(THREE, [
+      { z: -2.30, yBot: 0.44, yMid: 0.72, yTop: 0.88, crown: 0.91, wBot: 0.80, wMid: 0.90, wTop: 0.79 },
+      { z: -1.96, yBot: 0.42, yMid: 0.78, yTop: 0.96, crown: 0.99, wBot: 0.90, wMid: 0.99, wTop: 0.88 },
+      { z: -1.40, yBot: 0.40, yMid: 0.80, yTop: 1.00, crown: 1.03, wBot: 0.94, wMid: 1.02, wTop: 0.92 },
+      { z: -0.75, yBot: 0.40, yMid: 0.80, yTop: 1.01, crown: 1.04, wBot: 0.92, wMid: 0.99, wTop: 0.90 },
+      { z:  0.40, yBot: 0.40, yMid: 0.82, yTop: 1.02, crown: 1.05, wBot: 0.92, wMid: 0.99, wTop: 0.90 },
+      { z:  1.38, yBot: 0.42, yMid: 0.85, yTop: 1.06, crown: 1.09, wBot: 0.96, wMid: 1.04, wTop: 0.93 },
+      { z:  2.22, yBot: 0.45, yMid: 0.80, yTop: 0.98, crown: 1.01, wBot: 0.88, wMid: 0.96, wTop: 0.86 },
+      { z:  2.30, yBot: 0.48, yMid: 0.76, yTop: 0.92, crown: 0.95, wBot: 0.82, wMid: 0.91, wTop: 0.82 }
+    ], m.paintMat) : makeSideProfileMesh([
       [-2.30, 0.44], [-2.26, 0.78], [-2.06, 0.96], [-0.92, 1.02],
-      [0.42, 1.02], [1.28, 1.08], [2.18, 1.04], [2.30, 0.74],
-      [2.24, 0.44], [1.84, 0.42], [1.74, 0.74], [1.00, 0.74],
-      [0.90, 0.40], [-0.96, 0.40], [-1.06, 0.74], [-1.76, 0.74], [-1.86, 0.42]
-    ];
-    const chassis = makeSideProfileMesh(lowerPts, 1.94, 0.065, m.paintMat);
+      [0.42, 1.02], [1.28, 1.08], [2.18, 1.04], [2.30, 0.74], [2.24, 0.44]
+    ], 1.94, 0.065, m.paintMat);
     chassis.castShadow = true; chassis.receiveShadow = true;
     body.add(chassis);
 
     // Front aluminum skid plate & dark underbody guard
-    const underPan = new THREE.Mesh(boxGeo(1.86, 0.14, 4.10), m.trimMat);
+    const underPan = new THREE.Mesh(boxGeo(1.80, 0.14, 4.10), m.trimMat);
     underPan.position.set(0, 0.40, 0); body.add(underPan);
     const skidPlate = new THREE.Mesh(boxGeo(1.38, 0.07, 0.62), skidMat);
     skidPlate.position.set(0, 0.35, -2.08); skidPlate.rotation.x = 0.36; body.add(skidPlate);
@@ -470,29 +479,25 @@
     ].forEach(wa => {
       const well = new THREE.Mesh(cylGeo(wa.r - 0.02, wa.r - 0.02, 0.34, 16), m.trimMat);
       well.rotation.z = Math.PI / 2; well.position.set(wa.x * 0.88, 0.46, wa.z); body.add(well);
-      const flare = new THREE.Mesh(new THREE.TorusGeometry(wa.r, 0.062, 8, 16, Math.PI), m.trimMat);
+      const flare = new THREE.Mesh(new THREE.TorusGeometry(wa.r, 0.062, 8, 18, Math.PI), m.trimMat);
       flare.rotation.y = Math.PI / 2; flare.position.set(wa.x, 0.47, wa.z); body.add(flare);
       const flap = new THREE.Mesh(boxGeo(0.28, 0.24, 0.04), mudflapMat);
       flap.position.set(wa.x, 0.24, wa.z + 0.44); body.add(flap);
     });
 
-    // Rally cabin + 4-lamp roof light pod
-    const cabin = new THREE.Group();
-    const roofPts = [
-      [-0.94, 1.00], [-0.42, 1.48], [0.54, 1.48], [1.62, 1.04],
-      [1.50, 0.99], [0.48, 1.38], [-0.36, 1.38], [-0.84, 1.00]
-    ];
-    const roofShell = makeSideProfileMesh(roofPts, 1.66, 0.045, m.paintMat);
-    roofShell.castShadow = true; cabin.add(roofShell);
-
-    const glassPts = [
-      [-0.86, 1.02], [-0.39, 1.43], [0.50, 1.43], [1.46, 1.05]
-    ];
-    const glassCore = makeSideProfileMesh(glassPts, 1.56, 0.02, m.glassMat);
-    cabin.add(glassCore);
-
-    const fGlass = new THREE.Mesh(boxGeo(1.54, 0.04, 0.70), m.glassMat);
-    fGlass.position.set(0, 1.24, -0.68); fGlass.rotation.x = 0.74; cabin.add(fGlass);
+    // Rally 3D tapered cabin + 4-lamp roof light pod
+    const cabin = S3D ? S3D.makeSculptedGreenhouse(THREE, {
+      zFrontBase: -0.92,
+      zRoofFront: -0.40,
+      zRoofRear: 0.54,
+      zRearBase: 1.58,
+      yBelt: 1.00,
+      yRoof: 1.49,
+      wBelt: 0.88,
+      wRoof: 0.68,
+      fastback: true,
+      chromeMat: m.chromeMat
+    }, m.paintMat, m.glassMat, m.trimMat) : new THREE.Group();
 
     // Roof Rally Light Pod (4 high-intensity lamps)
     const lightPod = new THREE.Mesh(boxGeo(1.26, 0.11, 0.24), m.trimMat);
@@ -682,17 +687,24 @@
     root.add(body);
 
     // Long aggressive 1971 muscle fastback profile (X = z: -2.52 front -> +2.52 rear)
-    const lowerPts = [
+    const S3D = global.CarSculpt3D;
+    const chassis = S3D ? S3D.makeLoftedBody(THREE, [
+      { z: -2.52, yBot: 0.34, yMid: 0.64, yTop: 0.80, crown: 0.83, wBot: 0.80, wMid: 0.90, wTop: 0.79 },
+      { z: -2.20, yBot: 0.32, yMid: 0.70, yTop: 0.89, crown: 0.93, wBot: 0.90, wMid: 0.99, wTop: 0.88 },
+      { z: -1.56, yBot: 0.30, yMid: 0.72, yTop: 0.92, crown: 0.96, wBot: 0.95, wMid: 1.03, wTop: 0.92 },
+      { z: -0.82, yBot: 0.29, yMid: 0.72, yTop: 0.93, crown: 0.96, wBot: 0.92, wMid: 0.99, wTop: 0.90 },
+      { z:  0.40, yBot: 0.29, yMid: 0.73, yTop: 0.94, crown: 0.97, wBot: 0.92, wMid: 1.00, wTop: 0.90 },
+      { z:  1.48, yBot: 0.32, yMid: 0.77, yTop: 1.01, crown: 1.03, wBot: 0.97, wMid: 1.06, wTop: 0.94 },
+      { z:  2.36, yBot: 0.35, yMid: 0.72, yTop: 0.93, crown: 0.96, wBot: 0.90, wMid: 0.99, wTop: 0.88 },
+      { z:  2.52, yBot: 0.38, yMid: 0.66, yTop: 0.86, crown: 0.89, wBot: 0.82, wMid: 0.93, wTop: 0.82 }
+    ], m.paintMat) : makeSideProfileMesh([
       [-2.52, 0.34], [-2.46, 0.70], [-2.26, 0.88], [-0.90, 0.94],
-      [0.44, 0.94], [1.22, 1.02], [2.40, 0.96], [2.52, 0.66],
-      [2.44, 0.34], [1.96, 0.32], [1.86, 0.64], [1.08, 0.64],
-      [0.98, 0.29], [-1.10, 0.29], [-1.20, 0.62], [-1.92, 0.62], [-2.02, 0.32]
-    ];
-    const chassis = makeSideProfileMesh(lowerPts, 1.96, 0.075, m.paintMat);
+      [0.44, 0.94], [1.22, 1.02], [2.40, 0.96], [2.52, 0.66], [2.44, 0.34]
+    ], 1.96, 0.075, m.paintMat);
     chassis.castShadow = true; chassis.receiveShadow = true;
     body.add(chassis);
 
-    const underPan = new THREE.Mesh(boxGeo(1.88, 0.14, 4.55), m.trimMat);
+    const underPan = new THREE.Mesh(boxGeo(1.82, 0.14, 4.55), m.trimMat);
     underPan.position.set(0, 0.30, 0); body.add(underPan);
 
     // Side-exit interceptor exhaust pipes along rockers
@@ -709,27 +721,23 @@
     ].forEach(wa => {
       const well = new THREE.Mesh(cylGeo(wa.r - 0.01, wa.r - 0.01, 0.38, 16), m.trimMat);
       well.rotation.z = Math.PI / 2; well.position.set(wa.x * 0.88, 0.41, wa.z); body.add(well);
-      const flare = new THREE.Mesh(new THREE.TorusGeometry(wa.r, 0.052, 8, 16, Math.PI), m.paintMat);
+      const flare = new THREE.Mesh(new THREE.TorusGeometry(wa.r, 0.052, 8, 18, Math.PI), m.paintMat);
       flare.rotation.y = Math.PI / 2; flare.position.set(wa.x, 0.42, wa.z); body.add(flare);
     });
 
-    // Menacing chopped fastback cabin
-    const cabin = new THREE.Group();
-    const roofPts = [
-      [-0.90, 0.91], [-0.36, 1.38], [0.62, 1.38], [2.02, 0.95],
-      [1.90, 0.90], [0.56, 1.28], [-0.30, 1.28], [-0.80, 0.91]
-    ];
-    const roofShell = makeSideProfileMesh(roofPts, 1.66, 0.045, m.paintMat);
-    roofShell.castShadow = true; cabin.add(roofShell);
-
-    const glassPts = [
-      [-0.82, 0.93], [-0.34, 1.33], [0.58, 1.33], [1.80, 0.96]
-    ];
-    const glassCore = makeSideProfileMesh(glassPts, 1.56, 0.02, m.glassMat);
-    cabin.add(glassCore);
-
-    const fGlass = new THREE.Mesh(boxGeo(1.56, 0.04, 0.72), m.glassMat);
-    fGlass.position.set(0, 1.15, -0.63); fGlass.rotation.x = 0.74; cabin.add(fGlass);
+    // Menacing chopped 3D fastback cabin + visible cockpit
+    const cabin = S3D ? S3D.makeSculptedGreenhouse(THREE, {
+      zFrontBase: -0.90,
+      zRoofFront: -0.34,
+      zRoofRear: 0.62,
+      zRearBase: 1.98,
+      yBelt: 0.91,
+      yRoof: 1.39,
+      wBelt: 0.88,
+      wRoof: 0.67,
+      fastback: true,
+      chromeMat: m.chromeMat
+    }, m.paintMat, m.glassMat, m.trimMat) : new THREE.Group();
 
     // Pursuit side stripe across roof
     const sRoof = new THREE.Mesh(boxGeo(0.32, 0.024, 1.02), m.stripeMat);
