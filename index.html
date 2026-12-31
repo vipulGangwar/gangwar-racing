@@ -255,6 +255,18 @@
     position: fixed; inset: 0; pointer-events: none; z-index: 3; opacity: 0;
     background: #eef6ff; transition: opacity 0.08s ease-out;
   }
+  #color-grade {
+    position: fixed; inset: 0; pointer-events: none; z-index: 2; opacity: 0.34;
+    background: radial-gradient(circle at 50% 45%, rgba(255,205,140,0.08) 0%, rgba(24,12,32,0.52) 100%);
+    transition: background 0.6s ease, opacity 0.6s ease;
+  }
+  #motion-blur-overlay {
+    position: fixed; inset: 0; pointer-events: none; z-index: 3; opacity: 0;
+    background: repeating-conic-gradient(from 0deg at 50% 50%, rgba(255,255,255,0.0) 0deg, rgba(255,255,255,0.0) 5deg, rgba(255,244,223,0.14) 5.8deg, rgba(255,255,255,0.0) 7deg);
+    -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent 46%, rgba(0,0,0,0.9) 92%);
+    mask-image: radial-gradient(circle at 50% 50%, transparent 46%, rgba(0,0,0,0.9) 92%);
+    transition: opacity 0.08s linear;
+  }
 
   /* Bottom HUD */
   .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 10px; }
@@ -363,6 +375,8 @@
 </head>
 <body>
 <canvas id="game-canvas"></canvas>
+<div id="color-grade"></div>
+<div id="motion-blur-overlay"></div>
 <div id="cockpit-overlay"><div class="cockpit-wheel" id="cockpit-wheel"></div></div>
 <div id="lightning-flash"></div>
 <div id="slowmo-vignette"></div>
@@ -1124,6 +1138,82 @@ function getContainerNormalMap() {
   return normalMapCache.cont;
 }
 
+// Procedural Roughness Noise Maps (puddles, wear patches, biome micro-roughness)
+const roughMapCache = {};
+function getRoadRoughnessMap() {
+  if (!roughMapCache.road) {
+    const S = 128;
+    const c = document.createElement('canvas'); c.width = S; c.height = S;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(S, S);
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const patch = fbm2D(x * 0.08, y * 0.08, 3);
+        const grit = hash2D(x * 5, y * 3) * 0.14;
+        const rut = Math.abs(Math.sin(x * 0.098)) * 0.12;
+        // Darker = smoother/glossier puddle; brighter = rougher dry tarmac
+        const v = Math.max(40, Math.min(248, Math.round((0.46 + patch * 0.44 + grit - rut) * 255)));
+        const idx = (y * S + x) * 4;
+        img.data[idx] = v; img.data[idx + 1] = v; img.data[idx + 2] = v; img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(2, 16);
+    roughMapCache.road = tex;
+  }
+  return roughMapCache.road;
+}
+
+function getTerrainRoughnessMap(w) {
+  const key = 'r_' + w.id;
+  if (!roughMapCache[key]) {
+    const S = 64;
+    const c = document.createElement('canvas'); c.width = S; c.height = S;
+    const ctx = c.getContext('2d');
+    const img = ctx.createImageData(S, S);
+    for (let y = 0; y < S; y++) {
+      for (let x = 0; x < S; x++) {
+        const n = fbm2D(x * 0.16, y * 0.16, 2);
+        const base = w.id === 'neon' ? 0.42 : w.id === 'beach' ? 0.72 : 0.80;
+        const v = Math.max(55, Math.min(252, Math.round((base + (n - 0.5) * 0.34) * 255)));
+        const idx = (y * S + x) * 4;
+        img.data[idx] = v; img.data[idx + 1] = v; img.data[idx + 2] = v; img.data[idx + 3] = 255;
+      }
+    }
+    ctx.putImageData(img, 0, 0);
+    const tex = new THREE.CanvasTexture(c);
+    tex.wrapS = THREE.RepeatWrapping; tex.wrapT = THREE.RepeatWrapping;
+    tex.repeat.set(18, 18);
+    roughMapCache[key] = tex;
+  }
+  return roughMapCache[key];
+}
+
+// Procedural soft radial Ambient Occlusion contact-shadow texture
+let _aoTex = null;
+function getAOTexture() {
+  if (_aoTex) return _aoTex;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+  const ctx = c.getContext('2d');
+  const g = ctx.createRadialGradient(32, 32, 8, 32, 32, 32);
+  g.addColorStop(0, 'rgba(0,0,0,0.52)');
+  g.addColorStop(0.6, 'rgba(0,0,0,0.28)');
+  g.addColorStop(1, 'rgba(0,0,0,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  _aoTex = new THREE.CanvasTexture(c);
+  return _aoTex;
+}
+function addBaseAO(parent, x, z, w, d) {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(w * 1.28, d * 1.28),
+    new THREE.MeshBasicMaterial({ map: getAOTexture(), transparent: true, depthWrite: false, opacity: 0.72 })
+  );
+  m.rotation.x = -Math.PI / 2; m.position.set(x, 0.012, z);
+  parent.add(m);
+}
+
 function makeRoadTexture(w, wet = false) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 512;
   const ctx = c.getContext('2d');
@@ -1251,14 +1341,79 @@ const canvas = document.getElementById('game-canvas');
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.setPixelRatio(qCfg.dpr);
 renderer.setSize(window.innerWidth, window.innerHeight);
-renderer.shadowMap.enabled = false;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.08;
+renderer.shadowMap.enabled = (qCfg.level === 'high');
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 560);
 
 const ambientLight = new THREE.AmbientLight(0xffd7b0, 0.7); scene.add(ambientLight);
 const hemiLight = new THREE.HemisphereLight(0xffe7c2, 0x3a2d44, 0.48); scene.add(hemiLight);
-const sunLight = new THREE.DirectionalLight(0xffb36b, 1.3); sunLight.position.set(-120, 60, -160); scene.add(sunLight);
+const sunLight = new THREE.DirectionalLight(0xffb36b, 1.3);
+sunLight.position.set(-120, 60, -160);
+sunLight.castShadow = true;
+sunLight.shadow.mapSize.width = 1024;
+sunLight.shadow.mapSize.height = 1024;
+sunLight.shadow.camera.near = 10;
+sunLight.shadow.camera.far = 360;
+const shadowSpan = 65;
+sunLight.shadow.camera.left = -shadowSpan;
+sunLight.shadow.camera.right = shadowSpan;
+sunLight.shadow.camera.top = shadowSpan;
+sunLight.shadow.camera.bottom = -shadowSpan;
+sunLight.shadow.bias = -0.0005;
+scene.add(sunLight);
+scene.add(sunLight.target);
+
+// Procedural HDRI Sky Environment Map via PMREMGenerator
+const pmremGenerator = new THREE.PMREMGenerator(renderer);
+pmremGenerator.compileEquirectangularShader();
+let currentEnvRT = null;
+let lastHdriKey = '';
+
+function rebuildHDRI(topHex, midHex, botHex, sunHex, force = false) {
+  const key = `${topHex}_${midHex}_${botHex}`;
+  if (!force && key === lastHdriKey) return;
+  lastHdriKey = key;
+  const hc = document.createElement('canvas'); hc.width = 256; hc.height = 128;
+  const hctx = hc.getContext('2d');
+  const hg = hctx.createLinearGradient(0, 0, 0, 128);
+  hg.addColorStop(0, hexCss(topHex));
+  hg.addColorStop(0.45, hexCss(midHex));
+  hg.addColorStop(0.55, hexCss(botHex));
+  hg.addColorStop(1, hexCss(lerpColorHex(botHex, 0x16121e, 0.72)));
+  hctx.fillStyle = hg; hctx.fillRect(0, 0, 256, 128);
+  // Bright HDR-feel sun lobe
+  const sg = hctx.createRadialGradient(180, 48, 2, 180, 48, 42);
+  sg.addColorStop(0, 'rgba(255,250,225,0.95)');
+  sg.addColorStop(0.35, hexCss(sunHex));
+  sg.addColorStop(1, 'rgba(255,200,140,0)');
+  hctx.fillStyle = sg; hctx.fillRect(0, 0, 256, 128);
+
+  const equirect = new THREE.CanvasTexture(hc);
+  equirect.mapping = THREE.EquirectangularReflectionMapping;
+  const rt = pmremGenerator.fromEquirectangular(equirect);
+  equirect.dispose();
+  if (currentEnvRT) currentEnvRT.dispose();
+  currentEnvRT = rt;
+  scene.environment = rt.texture;
+}
+
+// Ambient floating atmospheric particles (pollen / dust / neon harbor mist)
+const MOTE_COUNT = 120;
+const motePos = new Float32Array(MOTE_COUNT * 3);
+const moteSeeds = [];
+for (let i = 0; i < MOTE_COUNT; i++) {
+  moteSeeds.push({ ox: (Math.random() - 0.5) * 68, oy: 0.6 + Math.random() * 11, oz: (Math.random() - 0.5) * 68, sp: 0.5 + Math.random() * 1.1, ph: Math.random() * Math.PI * 2 });
+}
+const moteGeo = new THREE.BufferGeometry();
+moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+const moteMat = new THREE.PointsMaterial({ color: 0xffe4ad, size: 0.24, transparent: true, opacity: 0.45, depthWrite: false });
+const ambientMotes = new THREE.Points(moteGeo, moteMat);
+ambientMotes.frustumCulled = false;
+scene.add(ambientMotes);
 
 // Dynamic sky canvas texture + precomputed fBM cloud layer
 const skyCanvas = document.createElement('canvas'); skyCanvas.width = 128; skyCanvas.height = 128;
@@ -1399,7 +1554,7 @@ function updateEnvironmentLighting(dt, force = false) {
     ambI *= (1 - weatherIntensity * 0.18);
   }
 
-  // Update sky canvas with gradient + drifting procedural fBM clouds
+  // Update sky canvas with gradient + drifting procedural fBM clouds + HDRI environment
   if (force || Math.abs(timeOfDay - lastSkyUpdate) > 0.002 || weatherIntensity > 0.02) {
     lastSkyUpdate = timeOfDay;
     const g = skyCtx.createLinearGradient(0, 0, 0, 128);
@@ -1414,6 +1569,7 @@ function updateEnvironmentLighting(dt, force = false) {
     skyCtx.drawImage(cloudMask, 128 - drift, 14, 128, 60);
     skyCtx.restore();
     skyTex.needsUpdate = true;
+    rebuildHDRI(top, mid, bot, sunCol, force);
   }
 
   const isNight = timeOfDay < 0.21 || timeOfDay > 0.80;
@@ -1428,20 +1584,62 @@ function updateEnvironmentLighting(dt, force = false) {
   const sx = Math.cos(angle) * 140;
   const sy = Math.max(12, Math.sin(angle) * 120 + (isNight ? 48 : 8));
   sunLight.position.set(carX + sx, sy, carZ - 140);
+  sunLight.target.position.set(carX, 0, carZ);
+  sunLight.target.updateMatrixWorld();
   sunOrb.position.set(carX + Math.cos(angle) * 260, Math.sin(angle) * 190 + (isNight ? 80 : 20), carZ - 310);
   sunOrb.material.color.setHex(isNight ? 0xdbe8ff : sunCol);
   sunOrb.visible = weatherIntensity < 0.7;
 
-  // Toggle headlights & lamp glow
+  // Toggle headlights, streetlamp bulbs & volumetric light shafts
   const lampsOn = isNight || timeOfDay > 0.74 || timeOfDay < 0.26 || weatherIntensity > 0.45;
   playerCar.headlightCones.visible = lampsOn && qCfg.headlightCones;
   playerCar.headMat.color.setHex(lampsOn ? 0xffffdc : 0xdde0cc);
-  streetLampBulbMats.forEach(m => { m.color.setHex(lampsOn ? m._onCol : 0x555555); });
+  streetLampBulbMats.forEach(m => {
+    m.color.setHex(lampsOn ? m._onCol : 0x555555);
+    if (m._cone) m._cone.visible = lampsOn && qCfg.headlightCones;
+  });
 
-  // Wet road sheen
-  const rough = 0.86 - weatherIntensity * 0.48;
-  const metal = 0.06 + weatherIntensity * 0.38;
+  // Wet road sheen + planar reflection shimmer
+  const rough = 0.88 - weatherIntensity * 0.50;
+  const metal = 0.08 + weatherIntensity * 0.44;
   roadMaterials.forEach(rm => { rm.roughness = rough; rm.metalness = metal; });
+
+  // Animate ambient atmospheric dust / pollen / harbor mist particles
+  if (qCfg.level !== 'low') {
+    ambientMotes.visible = true;
+    const tSec = performance.now() * 0.001;
+    moteMat.color.setHex(isNight ? 0x99ccff : activeWorldDef.id === 'canyon' ? 0xf5c396 : 0xffe4ad);
+    moteMat.opacity = isNight ? 0.32 : 0.42;
+    const mp = moteGeo.attributes.position.array;
+    for (let i = 0; i < MOTE_COUNT; i++) {
+      const ms = moteSeeds[i];
+      const idx = i * 3;
+      mp[idx] = camera.position.x + ms.ox + Math.sin(tSec * ms.sp + ms.ph) * 2.2;
+      mp[idx + 1] = ms.oy + Math.cos(tSec * 0.7 * ms.sp + ms.ph) * 0.8;
+      mp[idx + 2] = camera.position.z + ms.oz;
+    }
+    moteGeo.attributes.position.needsUpdate = true;
+  } else {
+    ambientMotes.visible = false;
+  }
+
+  // Dynamic filmic color grading (subtle tone shift by time-of-day & weather)
+  const cg = document.getElementById('color-grade');
+  if (cg) {
+    if (weatherIntensity > 0.45) {
+      cg.style.background = 'radial-gradient(circle at 50% 45%, rgba(120,165,210,0.08) 0%, rgba(14,20,34,0.56) 100%)';
+      canvas.style.filter = 'contrast(1.06) saturate(0.88)';
+    } else if (isNight) {
+      cg.style.background = 'radial-gradient(circle at 50% 45%, rgba(255,60,160,0.07) 0%, rgba(10,12,32,0.58) 100%)';
+      canvas.style.filter = 'contrast(1.10) saturate(1.18)';
+    } else if (timeOfDay > 0.64) {
+      cg.style.background = 'radial-gradient(circle at 50% 45%, rgba(255,195,115,0.11) 0%, rgba(36,16,32,0.48) 100%)';
+      canvas.style.filter = 'contrast(1.07) saturate(1.14) sepia(0.06)';
+    } else {
+      cg.style.background = 'radial-gradient(circle at 50% 45%, rgba(255,240,210,0.05) 0%, rgba(20,24,38,0.34) 100%)';
+      canvas.style.filter = 'contrast(1.04) saturate(1.06)';
+    }
+  }
 
   // Lightning in storm
   if (currentWeather === 'storm' && gameState === 'playing') {
@@ -1571,17 +1769,19 @@ function buildRetroCoupe(bodyHex = 0xd93829, stripeHex = 0xfff3d6) {
     pipe.rotation.x = Math.PI / 2; pipe.position.set(ex, 0.34, 2.46); body.add(pipe);
   });
 
-  // Soft headlight ground cones (for dusk/night/rain)
+  // Soft additive volumetric headlight ground beams (for dusk/night/rain)
   const headlightCones = new THREE.Group();
-  const coneMat = new THREE.MeshBasicMaterial({ color: 0xfff5c0, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
+  const coneMat = new THREE.MeshBasicMaterial({ color: 0xfff5c0, transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
   [-0.65, 0.65].forEach(cx => {
-    const cone = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 15), coneMat);
+    const cone = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 17), coneMat);
     cone.rotation.x = -Math.PI / 2;
-    cone.position.set(cx, 0.09, -9.8);
+    cone.position.set(cx, 0.09, -10.8);
     headlightCones.add(cone);
   });
   headlightCones.visible = false;
   root.add(headlightCones);
+  chassis.castShadow = true;
+  cabin.castShadow = true;
 
   // 4-Corner Suspension Wheels
   const wheels = [], frontPivots = [], wheelPivots = [];
@@ -1806,8 +2006,9 @@ function clearGroup(g) { while (g.children.length) g.remove(g.children[0]); }
 function addPalm(parent, x, z, lean = 0.14) {
   const g = new THREE.Group(); g.position.set(x, 0, z);
   const tr = new THREE.Mesh(cylGeo(0.18, 0.34, 9.2, 6), new THREE.MeshStandardMaterial({ color: 0x6b4735, roughness: 0.9 }));
-  tr.position.y = 4.6; tr.rotation.z = lean; g.add(tr);
-  const lm = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, roughness: 0.72 });
+  tr.position.y = 4.6; tr.rotation.z = lean; tr.castShadow = true; g.add(tr);
+  // Subtle backlit subsurface scattering glow for sunlit palm fronds
+  const lm = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, emissive: 0x284d1a, emissiveIntensity: 0.42, roughness: 0.62 });
   const cr = new THREE.Group(); cr.position.set(-lean * 4.2, 8.9, 0);
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2;
@@ -1817,12 +2018,23 @@ function addPalm(parent, x, z, lean = 0.14) {
   g.add(cr); parent.add(g);
 }
 
+const _lampConeGeo = new THREE.ConeGeometry(3.4, 6.8, 12, 1, true);
 function addLamp(parent, x, z, colHex, side = 1) {
   const g = new THREE.Group(); g.position.set(x, 0, z);
   const pm = new THREE.MeshStandardMaterial({ color: 0x2c2c34, metalness: 0.6, roughness: 0.4 });
   const p = new THREE.Mesh(cylGeo(0.1, 0.14, 7.2, 6), pm); p.position.y = 3.6; g.add(p);
   const arm = new THREE.Mesh(boxGeo(1.8, 0.12, 0.12), pm); arm.position.set(-side * 0.85, 7.1, 0); g.add(arm);
   const bm = new THREE.MeshBasicMaterial({ color: colHex }); bm._onCol = colHex;
+  // Soft additive volumetric light shaft beneath lamp
+  const cm = new THREE.MeshBasicMaterial({
+    color: colHex, transparent: true, opacity: 0.085,
+    blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+  });
+  const cone = new THREE.Mesh(_lampConeGeo, cm);
+  cone.position.set(-side * 1.65, 3.55, 0);
+  cone.visible = false;
+  g.add(cone);
+  bm._cone = cone;
   streetLampBulbMats.push(bm);
   const b = new THREE.Mesh(boxGeo(0.6, 0.16, 0.32), bm); b.position.set(-side * 1.65, 6.95, 0); g.add(b);
   parent.add(g);
@@ -1848,16 +2060,24 @@ function buildOpenWorld(worldIndex) {
       map: makeTerrainTexture(w),
       normalMap: getTerrainNormalMap(w),
       normalScale: new THREE.Vector2(0.85, 0.85),
+      roughnessMap: getTerrainRoughnessMap(w),
       roughness: 0.96
     })
   );
-  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.04; worldGroup.add(ground);
+  ground.rotation.x = -Math.PI / 2; ground.position.y = -0.04;
+  ground.receiveShadow = true;
+  worldGroup.add(ground);
 
-  // Beach oceanfront on west side
+  // Planar reflective water surface (reflects live PMREM HDRI sky & sun!)
   if (w.id === 'beach' || w.id === 'neon' || w.id === 'dockyard') {
     const sea = new THREE.Mesh(
       new THREE.PlaneGeometry(240, totalSpan + 260),
-      new THREE.MeshStandardMaterial({ color: w.id === 'neon' ? 0x0b1633 : 0x1e6080, metalness: 0.65, roughness: 0.22 })
+      new THREE.MeshStandardMaterial({
+        color: w.id === 'neon' ? 0x0b1a3d : 0x1e6688,
+        metalness: 0.88,
+        roughness: 0.11,
+        envMapIntensity: 1.5
+      })
     );
     sea.rotation.x = -Math.PI / 2;
     sea.position.set(GRID_MIN * BLOCK_SIZE - 155, 0.06, 0);
@@ -1866,9 +2086,10 @@ function buildOpenWorld(worldIndex) {
 
   if (!roadTexCache[w.id]) roadTexCache[w.id] = makeRoadTexture(w);
   const roadNormal = getRoadNormalMap();
-  const roadMatNS = new THREE.MeshStandardMaterial({ map: roadTexCache[w.id], normalMap: roadNormal, normalScale: new THREE.Vector2(0.65, 0.65), roughness: 0.85, metalness: 0.06 });
+  const roadRough = getRoadRoughnessMap();
+  const roadMatNS = new THREE.MeshStandardMaterial({ map: roadTexCache[w.id], normalMap: roadNormal, normalScale: new THREE.Vector2(0.65, 0.65), roughnessMap: roadRough, roughness: 0.85, metalness: 0.08 });
   roadMaterials.push(roadMatNS);
-  const roadPlainMat = new THREE.MeshStandardMaterial({ color: w.roadColor, normalMap: roadNormal, normalScale: new THREE.Vector2(0.55, 0.55), roughness: 0.85, metalness: 0.06 });
+  const roadPlainMat = new THREE.MeshStandardMaterial({ color: w.roadColor, normalMap: roadNormal, normalScale: new THREE.Vector2(0.55, 0.55), roughnessMap: roadRough, roughness: 0.85, metalness: 0.08 });
   roadMaterials.push(roadPlainMat);
   const stripeMat = new THREE.MeshBasicMaterial({ color: w.stripeColor });
   const edgeMat = new THREE.MeshBasicMaterial({ color: w.edgeColor });
@@ -1879,10 +2100,10 @@ function buildOpenWorld(worldIndex) {
     const coord = i * BLOCK_SIZE;
     // N-S avenue
     const ns = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W, len), roadPlainMat);
-    ns.rotation.x = -Math.PI / 2; ns.position.set(coord, 0.015, 0); worldGroup.add(ns);
+    ns.rotation.x = -Math.PI / 2; ns.position.set(coord, 0.015, 0); ns.receiveShadow = true; worldGroup.add(ns);
     // E-W cross street
     const ew = new THREE.Mesh(new THREE.PlaneGeometry(len, ROAD_W), roadPlainMat);
-    ew.rotation.x = -Math.PI / 2; ew.position.set(0, 0.018, coord); worldGroup.add(ew);
+    ew.rotation.x = -Math.PI / 2; ew.position.set(0, 0.018, coord); ew.receiveShadow = true; worldGroup.add(ew);
 
     // Dashed center lines
     for (let p = -len / 2 + 10; p < len / 2 - 10; p += 16) {
@@ -1912,14 +2133,11 @@ function buildOpenWorld(worldIndex) {
   for (let gx = GRID_MIN; gx <= GRID_MAX; gx++) {
     for (let gz = GRID_MIN; gz <= GRID_MAX; gz++) {
       const ix = gx * BLOCK_SIZE, iz = gz * BLOCK_SIZE;
-      // Intersection pad slightly raised to avoid z-fighting
       const pad = new THREE.Mesh(new THREE.PlaneGeometry(ROAD_W + 0.6, ROAD_W + 0.6), roadPlainMat);
-      pad.rotation.x = -Math.PI / 2; pad.position.set(ix, 0.025, iz); worldGroup.add(pad);
+      pad.rotation.x = -Math.PI / 2; pad.position.set(ix, 0.025, iz); pad.receiveShadow = true; worldGroup.add(pad);
 
-      // Corner lamp
       addLamp(worldGroup, ix + ROAD_W / 2 + 2.2, iz + ROAD_W / 2 + 2.2, (gx + gz) % 2 === 0 && w.id === 'neon' ? 0xff2e88 : lampCol, 1);
 
-      // Minimal traffic light stanchion on central intersections
       if (Math.abs(gx) <= 1 && Math.abs(gz) <= 1) {
         const st = new THREE.Mesh(cylGeo(0.12, 0.16, 6.2, 6), poleMat);
         st.position.set(ix - ROAD_W / 2 - 1.8, 3.1, iz - ROAD_W / 2 - 1.8); worldGroup.add(st);
@@ -1931,7 +2149,7 @@ function buildOpenWorld(worldIndex) {
     }
   }
 
-  // Fill every city block between intersections with themed scenery
+  // Fill every city block between intersections with themed scenery + AO skirts
   const bldgNormal = getBuildingNormalMap();
   const contNormal = getContainerNormalMap();
   const rockMat = new THREE.MeshStandardMaterial({ color: 0xa64b32, normalMap: getTerrainNormalMap({ id: 'canyon' }), normalScale: new THREE.Vector2(1.0, 1.0), roughness: 0.96 });
@@ -1946,27 +2164,31 @@ function buildOpenWorld(worldIndex) {
         addPalm(worldGroup, cx + 22, cz + 22, 0.14);
         const h = 10 + ((Math.abs(bx * 7 + bz * 3) % 4) * 5);
         const bldg = new THREE.Mesh(boxGeo(28, h, 26), new THREE.MeshStandardMaterial({ map: buildingTexDay, normalMap: bldgNormal, normalScale: new THREE.Vector2(0.75, 0.75), roughness: 0.72 }));
-        bldg.position.set(cx, h / 2, cz); worldGroup.add(bldg);
+        bldg.position.set(cx, h / 2, cz); bldg.castShadow = true; worldGroup.add(bldg);
+        addBaseAO(worldGroup, cx, cz, 28, 26);
       } else if (w.id === 'neon') {
         const h = 24 + ((Math.abs(bx * 5 + bz * 11) % 5) * 11);
         const t = new THREE.Mesh(boxGeo(28, h, 28), new THREE.MeshStandardMaterial({ map: buildingTexNeon, normalMap: bldgNormal, normalScale: new THREE.Vector2(0.85, 0.85), roughness: 0.45 }));
-        t.position.set(cx, h / 2, cz); worldGroup.add(t);
+        t.position.set(cx, h / 2, cz); t.castShadow = true; worldGroup.add(t);
+        addBaseAO(worldGroup, cx, cz, 28, 28);
         const crown = new THREE.Mesh(boxGeo(29, 1.1, 29), new THREE.MeshBasicMaterial({ color: (bx + bz) % 2 === 0 ? 0x2cf2ff : 0xff2e88 }));
         crown.position.set(cx, h - 0.6, cz); worldGroup.add(crown);
       } else if (w.id === 'canyon') {
         const h = 16 + ((Math.abs(bx * 9 + bz * 5) % 4) * 8);
         const m = new THREE.Mesh(boxGeo(34, h, 32), rockMat);
-        m.position.set(cx, h / 2, cz); worldGroup.add(m);
+        m.position.set(cx, h / 2, cz); m.castShadow = true; worldGroup.add(m);
+        addBaseAO(worldGroup, cx, cz, 34, 32);
         const cap = new THREE.Mesh(boxGeo(24, 5, 22), new THREE.MeshStandardMaterial({ color: 0xc96c45, normalMap: rockMat.normalMap, normalScale: new THREE.Vector2(0.7, 0.7), roughness: 0.94 }));
         cap.position.set(cx, h + 2.5, cz); worldGroup.add(cap);
       } else {
-        // Dockyard containers & gantry crane
         for (let l = 0; l < 2 + ((Math.abs(bx + bz)) % 2); l++) {
           const tex = containerTexList[(Math.abs(bx * 3 + bz + l)) % containerTexList.length];
           const cont = new THREE.Mesh(boxGeo(6, 3.4, 14), new THREE.MeshStandardMaterial({ map: tex, normalMap: contNormal, normalScale: new THREE.Vector2(1.0, 1.0), roughness: 0.68 }));
-          cont.position.set(cx - 10, 1.7 + l * 3.45, cz); worldGroup.add(cont);
+          cont.position.set(cx - 10, 1.7 + l * 3.45, cz); cont.castShadow = true; worldGroup.add(cont);
           const cont2 = cont.clone(); cont2.position.set(cx + 10, 1.7 + l * 3.45, cz); worldGroup.add(cont2);
         }
+        addBaseAO(worldGroup, cx - 10, cz, 7, 15);
+        addBaseAO(worldGroup, cx + 10, cz, 7, 15);
         if ((bx + bz) % 2 === 0) {
           const leg1 = new THREE.Mesh(boxGeo(1.8, 28, 1.8), craneMat); leg1.position.set(cx - 22, 14, cz); worldGroup.add(leg1);
           const leg2 = new THREE.Mesh(boxGeo(1.8, 28, 1.8), craneMat); leg2.position.set(cx + 22, 14, cz); worldGroup.add(leg2);
@@ -2371,6 +2593,7 @@ function updateMuteUI() {
 function applyQualitySettings() {
   qCfg = getQualityConfig();
   renderer.setPixelRatio(qCfg.dpr);
+  renderer.shadowMap.enabled = (qCfg.level === 'high');
   $('fps-pill').classList.toggle('hidden', !store.settings.showFps);
 }
 function syncSettingsUI() {
@@ -2830,9 +3053,20 @@ function stepFreeDrivePhysics(dt) {
 
   if (spdAbs > 16 && onAsphalt) score += Math.round(spdAbs * 0.2 * dt * 10);
 
-  // Off-road dust
+  // Off-road dust & wet-road rain tire spray particles
   if (!onAsphalt && spdAbs > 10 && Math.random() < 0.35) {
     spawnParticle(carX - nfx * 1.6, 0.2, carZ - nfz * 1.6, (Math.random() - 0.5) * 3, 1.1, (Math.random() - 0.5) * 3, 0xb89670, 0.7, 0.48, 'smoke');
+  } else if (weatherIntensity > 0.3 && spdAbs > 18 && Math.random() < 0.48) {
+    const rtx = carX - nfx * 1.45, rtz = carZ - nfz * 1.45;
+    spawnParticle(rtx + nrx * 0.92, 0.2, rtz + nrz * 0.92, (Math.random() - 0.5) * 2.2, 1.6, (Math.random() - 0.5) * 2.2, 0xd6ecff, 0.45, 0.34, 'smoke');
+    spawnParticle(rtx - nrx * 0.92, 0.2, rtz - nrz * 0.92, (Math.random() - 0.5) * 2.2, 1.6, (Math.random() - 0.5) * 2.2, 0xd6ecff, 0.45, 0.34, 'smoke');
+  }
+
+  // Speed-driven radial motion blur overlay
+  const mb = document.getElementById('motion-blur-overlay');
+  if (mb) {
+    const mbAlpha = qCfg.level === 'low' ? 0 : Math.max(0, Math.min(0.55, (mphNow - 58) / 85));
+    mb.style.opacity = mbAlpha.toFixed(2);
   }
 
   // Engine smoke when damaged
