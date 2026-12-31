@@ -180,38 +180,44 @@
   }
   .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
   .hud-box {
-    background: rgba(14, 10, 22, 0.68); backdrop-filter: blur(6px);
-    border: 1px solid rgba(255, 200, 120, 0.24); border-radius: 10px; padding: 7px 12px;
-    box-shadow: 0 6px 20px rgba(0,0,0,0.28);
+    background: rgba(12, 12, 16, 0.84); backdrop-filter: blur(6px);
+    border: 1.5px solid rgba(245, 224, 39, 0.55); border-radius: 8px; padding: 6px 12px;
+    box-shadow: 0 6px 20px rgba(0,0,0,0.45);
   }
-  .hud-label { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,244,223,0.65); font-weight: 700; }
-  .hud-value { font-size: clamp(18px, 2.8vw, 28px); font-weight: 900; font-style: italic; line-height: 1.05; color: #fff; font-variant-numeric: tabular-nums; }
-  .hud-value.amber { color: var(--amber); }
+  .hud-label { font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: #111; background: #f5e027; padding: 1px 6px; border-radius: 3px; display: inline-block; font-weight: 900; font-style: italic; margin-bottom: 2px; }
+  .hud-value { font-size: clamp(18px, 2.8vw, 28px); font-weight: 900; font-style: italic; line-height: 1.05; color: #fff; font-variant-numeric: tabular-nums; text-shadow: 0 2px 6px rgba(0,0,0,0.65); }
+  .hud-value.amber { color: #f5e027; }
   .hud-value.cyan { color: var(--cyan); }
   .hud-center { text-align: center; flex: 1; display: flex; flex-direction: column; align-items: center; gap: 5px; }
-  .hud-env-row { display: flex; gap: 6px; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,244,223,0.85); }
-  .env-chip { background: rgba(14,10,22,0.62); border: 1px solid rgba(255,255,255,0.16); padding: 2px 8px; border-radius: 999px; }
-  .hud-controls { display: flex; gap: 5px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; }
+  .hud-env-row { display: flex; gap: 6px; font-size: 10px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: rgba(255,244,223,0.9); }
+  .env-chip { background: rgba(12,12,16,0.82); border: 1px solid rgba(245,224,39,0.45); padding: 2px 8px; border-radius: 999px; }
+  .hud-controls { display: flex; gap: 5px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; align-items: center; }
+  .hud-crash-btn {
+    cursor: pointer; background: #f5e027; color: #111; border: none; border-radius: 6px;
+    padding: 0 11px; height: 34px; font-size: 11px; font-weight: 900; font-style: italic;
+    letter-spacing: 0.06em; text-transform: uppercase; box-shadow: 0 4px 14px rgba(245,224,39,0.35);
+  }
+  .hud-crash-btn:hover { filter: brightness(1.08); }
   .icon-btn {
-    cursor: pointer; background: rgba(14, 10, 22, 0.72); border: 1px solid rgba(255,255,255,0.22);
-    color: var(--cream); width: 34px; height: 34px; border-radius: 8px;
+    cursor: pointer; background: rgba(12, 12, 16, 0.86); border: 1.5px solid rgba(245,224,39,0.72);
+    color: #f5e027; width: 34px; height: 34px; border-radius: 7px;
     display: inline-flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 700;
   }
-  .icon-btn:hover { border-color: var(--amber); }
+  .icon-btn:hover { background: #f5e027; color: #111; }
 
   /* Minimap */
   #minimap-wrap {
     margin-top: 8px; pointer-events: none; align-self: flex-end;
-    background: rgba(12, 9, 19, 0.74); border: 1px solid rgba(255,200,120,0.28);
-    border-radius: 10px; padding: 4px; box-shadow: 0 8px 22px rgba(0,0,0,0.4);
+    background: rgba(12, 12, 16, 0.82); border: 1.5px solid rgba(245,224,39,0.45);
+    border-radius: 10px; padding: 4px; box-shadow: 0 8px 22px rgba(0,0,0,0.45);
   }
   #minimap { width: 118px; height: 118px; display: block; border-radius: 6px; }
 
   #fps-pill {
-    position: fixed; left: 14px; top: 78px; z-index: 6; pointer-events: none;
-    font-size: 10px; font-weight: 800; color: var(--ok);
-    background: rgba(10, 12, 18, 0.65); border: 1px solid rgba(56,229,154,0.3);
-    padding: 3px 8px; border-radius: 6px; font-variant-numeric: tabular-nums;
+    position: fixed; left: 14px; top: 82px; z-index: 6; pointer-events: none;
+    font-size: 10px; font-weight: 900; font-style: italic; color: #f5e027;
+    background: rgba(12, 12, 16, 0.84); border: 1px solid rgba(245,224,39,0.5);
+    padding: 3px 8px; border-radius: 5px; font-variant-numeric: tabular-nums;
   }
 
   /* Banner stack */
@@ -424,6 +430,7 @@
 
     <div style="display:flex;flex-direction:column;align-items:flex-end;">
       <div class="hud-controls">
+        <button class="hud-crash-btn" id="btn-hud-crash" title="Jump to Crash Junctions">CRASH JUNCTIONS</button>
         <button class="icon-btn" id="btn-cam" title="Camera Angle (C)">🎥</button>
         <button class="icon-btn" id="btn-replay-hud" title="Slow-Mo Crash Replay (V)">↺</button>
         <button class="icon-btn" id="btn-settings-hud" title="Settings">⚙</button>
@@ -561,6 +568,8 @@
           <button class="opt-pill" data-v="low">Low</button>
           <button class="opt-pill" data-v="medium">Medium</button>
           <button class="opt-pill" data-v="high">High</button>
+          <button class="opt-pill" data-v="ultra">Ultra</button>
+          <button class="opt-pill" data-v="cinematic">Cinematic</button>
         </div>
       </div>
       <div class="settings-group">
@@ -676,8 +685,8 @@ const FREE_WORLDS = [
   {
     id: 'beach', name: 'Sunset Coastline GP', shortName: 'Coastline GP',
     desc: 'High-speed coastal circuit with FIA curbs, jump ramps, and golden oceanfront sweepers.',
-    roadColor: '#36333c', stripeColor: '#ffd457', edgeColor: '#fff0d6', groundColor: 0xe6bd85,
-    carColor: 0xd93829, carStripe: 0xfff3d6, defaultTime: 'golden'
+    roadColor: '#23252b', stripeColor: '#f2b705', edgeColor: '#fff0d6', groundColor: 0xe6bd85,
+    carColor: 0x187a82, carStripe: 0xdce4e8, defaultTime: 'golden'
   },
   {
     id: 'neon', name: 'Neon Bay Expressway', shortName: 'Neon Bay GP',
@@ -813,9 +822,11 @@ function applyActiveLivery(fallbackWorld) {
 
 function getQualityConfig() {
   const q = store.settings.quality === 'auto' ? (isMobileDevice ? 'medium' : 'high') : store.settings.quality;
-  if (q === 'low') return { level: 'low', dpr: 1, maxParticles: 90, maxSkids: 70, rainCount: 160, fogScale: 0.72, headlightCones: false };
-  if (q === 'medium') return { level: 'medium', dpr: Math.min(window.devicePixelRatio || 1, 1.5), maxParticles: 160, maxSkids: 140, rainCount: 340, fogScale: 0.9, headlightCones: true };
-  return { level: 'high', dpr: Math.min(window.devicePixelRatio || 1, 2), maxParticles: 240, maxSkids: 220, rainCount: 520, fogScale: 1.0, headlightCones: true };
+  if (q === 'low') return { level: 'low', dpr: 1, shadowSize: 512, maxParticles: 90, maxSkids: 70, rainCount: 160, npcCount: 8, fogScale: 0.72, headlightCones: false, bloom: false };
+  if (q === 'medium') return { level: 'medium', dpr: Math.min(window.devicePixelRatio || 1, 1.5), shadowSize: 1024, maxParticles: 160, maxSkids: 140, rainCount: 340, npcCount: 16, fogScale: 0.9, headlightCones: true, bloom: false };
+  if (q === 'ultra') return { level: 'ultra', dpr: Math.min(window.devicePixelRatio || 1, 2), shadowSize: 2048, maxParticles: 340, maxSkids: 300, rainCount: 650, npcCount: 32, fogScale: 1.15, headlightCones: true, bloom: true };
+  if (q === 'cinematic') return { level: 'cinematic', dpr: Math.min(window.devicePixelRatio || 1, 2), shadowSize: 2048, maxParticles: 420, maxSkids: 360, rainCount: 720, npcCount: 40, fogScale: 1.25, headlightCones: true, bloom: true };
+  return { level: 'high', dpr: Math.min(window.devicePixelRatio || 1, 2), shadowSize: 1024, maxParticles: 240, maxSkids: 220, rainCount: 520, npcCount: 24, fogScale: 1.0, headlightCones: true, bloom: true };
 }
 let qCfg = getQualityConfig();
 
@@ -1449,22 +1460,22 @@ renderer.setPixelRatio(qCfg.dpr);
 renderer.setSize(window.innerWidth, window.innerHeight);
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 1.08;
-renderer.shadowMap.enabled = (qCfg.level === 'high');
+renderer.shadowMap.enabled = (qCfg.level !== 'low');
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 560);
+const camera = new THREE.PerspectiveCamera(62, window.innerWidth / window.innerHeight, 0.5, 620);
 
 const ambientLight = new THREE.AmbientLight(0xffd7b0, 0.7); scene.add(ambientLight);
-const hemiLight = new THREE.HemisphereLight(0xffe7c2, 0x3a2d44, 0.48); scene.add(hemiLight);
-const sunLight = new THREE.DirectionalLight(0xffb36b, 1.3);
+const hemiLight = new THREE.HemisphereLight(0xffe7c2, 0x3a2d44, 0.52); scene.add(hemiLight);
+const sunLight = new THREE.DirectionalLight(0xffb36b, 1.45);
 sunLight.position.set(-120, 60, -160);
 sunLight.castShadow = true;
-sunLight.shadow.mapSize.width = 1024;
-sunLight.shadow.mapSize.height = 1024;
+sunLight.shadow.mapSize.width = qCfg.shadowSize || 1024;
+sunLight.shadow.mapSize.height = qCfg.shadowSize || 1024;
 sunLight.shadow.camera.near = 10;
-sunLight.shadow.camera.far = 360;
-const shadowSpan = 65;
+sunLight.shadow.camera.far = 380;
+const shadowSpan = 85;
 sunLight.shadow.camera.left = -shadowSpan;
 sunLight.shadow.camera.right = shadowSpan;
 sunLight.shadow.camera.top = shadowSpan;
@@ -1606,8 +1617,8 @@ const SKY_KEYS = [
   { t: 0.00, top: 0x06081a, mid: 0x171236, bot: 0x3b1d59, fog: 0x171330, amb: 0x5c6bc0, ambI: 0.42, sun: 0x7c8dff, sunI: 0.45 },
   { t: 0.23, top: 0x1f2b5e, mid: 0x8e5572, bot: 0xffa673, fog: 0xaa6f6e, amb: 0xc5a3b8, ambI: 0.56, sun: 0xffb380, sunI: 0.85 },
   { t: 0.40, top: 0x1e5c9e, mid: 0x5fa2d6, bot: 0xd4ecfa, fog: 0x9ec5de, amb: 0xe6f2ff, ambI: 0.72, sun: 0xfff5db, sunI: 1.32 },
-  { t: 0.62, top: 0x26598f, mid: 0x8fa9bd, bot: 0xf7cfa0, fog: 0xc9b49c, amb: 0xf7e3c6, ambI: 0.72, sun: 0xffe4ad, sunI: 1.28 },
-  { t: 0.73, top: 0x2b1b4e, mid: 0xd45a55, bot: 0xffbe6b, fog: 0xd98a62, amb: 0xffcfa3, ambI: 0.68, sun: 0xffa857, sunI: 1.25 },
+  { t: 0.62, top: 0x26598f, mid: 0x8fa9bd, bot: 0xf7cfa0, fog: 0xc9b49c, amb: 0xf7e3c6, ambI: 0.72, sun: 0xffe4ad, sunI: 1.32 },
+  { t: 0.73, top: 0x272a4f, mid: 0xd97345, bot: 0xffca7a, fog: 0xe4a56b, amb: 0xffd7a8, ambI: 0.70, sun: 0xffb35c, sunI: 1.55 },
   { t: 0.82, top: 0x131633, mid: 0x5c345a, bot: 0xd97357, fog: 0x593d54, amb: 0x9c8cb0, ambI: 0.52, sun: 0xff7e5f, sunI: 0.70 },
   { t: 1.00, top: 0x06081a, mid: 0x171236, bot: 0x3b1d59, fog: 0x171330, amb: 0x5c6bc0, ambI: 0.42, sun: 0x7c8dff, sunI: 0.45 }
 ];
@@ -1680,19 +1691,23 @@ function updateEnvironmentLighting(dt, force = false) {
 
   const isNight = timeOfDay < 0.21 || timeOfDay > 0.80;
   scene.fog.color.setHex(fog);
-  scene.fog.near = (isNight ? 62 : 90) * qCfg.fogScale * (1 - weatherIntensity * 0.35);
-  scene.fog.far = (isNight ? 280 : 380) * qCfg.fogScale * (1 - weatherIntensity * 0.32);
+  scene.fog.near = (isNight ? 62 : 95) * qCfg.fogScale * (1 - weatherIntensity * 0.35);
+  scene.fog.far = (isNight ? 290 : 420) * qCfg.fogScale * (1 - weatherIntensity * 0.32);
 
   ambientLight.color.setHex(amb); ambientLight.intensity = ambI;
+  hemiLight.color.setHex(bot); hemiLight.groundColor.setHex(isNight ? 0x1a1a2e : 0x42352c);
   sunLight.color.setHex(sunCol); sunLight.intensity = sunI;
 
+  // Low golden-hour sun angle for long dramatic diagonal palm-tree shadows
   const angle = (timeOfDay - 0.25) * Math.PI * 2;
-  const sx = Math.cos(angle) * 140;
-  const sy = Math.max(12, Math.sin(angle) * 120 + (isNight ? 48 : 8));
-  sunLight.position.set(carX + sx, sy, carZ - 140);
-  sunLight.target.position.set(carX, 0, carZ);
+  const sx = Math.cos(angle) * 165;
+  const sy = Math.max(15, Math.sin(angle) * 95 + (isNight ? 48 : 10));
+  const snapX = Math.round(carX / 2) * 2;
+  const snapZ = Math.round(carZ / 2) * 2;
+  sunLight.position.set(snapX + sx, sy, snapZ - 145);
+  sunLight.target.position.set(snapX, 0, snapZ);
   sunLight.target.updateMatrixWorld();
-  sunOrb.position.set(carX + Math.cos(angle) * 260, Math.sin(angle) * 190 + (isNight ? 80 : 20), carZ - 310);
+  sunOrb.position.set(carX + Math.cos(angle) * 260, Math.sin(angle) * 175 + (isNight ? 80 : 18), carZ - 310);
   sunOrb.material.color.setHex(isNight ? 0xdbe8ff : sunCol);
   sunOrb.visible = weatherIntensity < 0.7;
 
@@ -2567,11 +2582,31 @@ function addLamp(parent, x, z, colHex, side = 1) {
 
 let activeTrack = null;
 let aiRacers = [];
+let pedestrians = [];
 let raceCountdown = 0, raceCountdownLast = 0, raceElapsed = 0;
 let playerLap = 1, playerBestLap = 0, playerLapStart = 0, playerTrackIdx = 0;
 let playerCheckpointHalf = false, playerProgress = 0;
 let playerNitro = 60, nitroActive = false, takedownCount = 0;
 let carY = 0, carVy = 0, airtimeTimer = 0, racePosition = 6;
+
+function updatePedestrians(dt) {
+  for (let i = 0; i < pedestrians.length; i++) {
+    const p = pedestrians[i];
+    p.dist += p.speed * p.dir * dt;
+    if (Math.abs(p.dist) > p.maxDist) {
+      p.dir *= -1;
+      p.mesh.rotation.y = Math.atan2(p.tx * p.dir, p.tz * p.dir);
+    }
+    p.mesh.position.x = p.originX + p.tx * p.dist;
+    p.mesh.position.z = p.originZ + p.tz * p.dist;
+    p.phase += dt * p.speed * 4.5;
+    const sw = Math.sin(p.phase) * 0.48;
+    p.legL.rotation.x = sw;
+    p.legR.rotation.x = -sw;
+    p.armL.rotation.x = -sw * 0.8;
+    p.armR.rotation.x = sw * 0.8;
+  }
+}
 
 const RIVAL_ROSTER = [
   { name: "VIPER-X", kind: "wedge82", body: 0xf4b41a, stripe: 0x14161c, skill: 1.03 },
@@ -2584,7 +2619,7 @@ const RIVAL_ROSTER = [
 function buildOpenWorld(worldIndex) {
   clearGroup(worldGroup); clearGroup(trafficGroup); clearFX();
   streetLampBulbMats = []; trafficLightGroups = []; roadMaterials = [];
-  openTraffic = []; aiRacers = [];
+  openTraffic = []; aiRacers = []; pedestrians = [];
   ensureTextures();
 
   const w = FREE_WORLDS[worldIndex]; activeWorldDef = w;
@@ -2675,6 +2710,43 @@ function buildOpenWorld(worldIndex) {
       s0.z + s0.nz * (activeTrack.halfWidth + 13),
       Math.atan2(-s0.tx, -s0.tz)
     ));
+
+    // Boulevard Palm Avenue, Planter Boxes & Left-Side Coastal Hotels (matches golden-hour reference)
+    for (let i = 6; i < activeTrack.N; i += 8) {
+      const s = activeTrack.samples[i];
+      if (w.id === 'beach' || w.id === 'neon') {
+        const px = s.x + s.nx * (activeTrack.halfWidth + 5.4);
+        const pz = s.z + s.nz * (activeTrack.halfWidth + 5.4);
+        worldGroup.add(props.makePalmTree(px, pz, i));
+        if (i % 16 === 6) {
+          worldGroup.add(props.makePlanterBox(
+            s.x + s.nx * (activeTrack.halfWidth + 3.1),
+            s.z + s.nz * (activeTrack.halfWidth + 3.1),
+            Math.atan2(-s.tx, -s.tz)
+          ));
+        }
+      }
+      // Left-side multi-storey coastal buildings lining the boulevard
+      if (i % 16 === 6 && w.id !== 'canyon') {
+        const bx = s.x - s.nx * (activeTrack.halfWidth + 17.5);
+        const bz = s.z - s.nz * (activeTrack.halfWidth + 17.5);
+        const check = window.RaceTracks.getTrackSample(activeTrack, bx, bz);
+        if (check.distFromCenter >= activeTrack.halfWidth + 15) {
+          worldGroup.add(props.makeDetailedBuilding(bx, bz, 16 + (i % 3) * 4, 20 + (i % 4) * 9, i));
+        }
+      }
+    }
+
+    // Walking Pedestrian NPCs along the paved coastal promenade
+    const npcTarget = qCfg.npcCount || 20;
+    const step = Math.max(4, Math.floor(activeTrack.N / npcTarget));
+    for (let i = 4; i < activeTrack.N && pedestrians.length < npcTarget; i += step) {
+      const s = activeTrack.samples[i];
+      const lat = activeTrack.halfWidth + 3.8 + (i % 3) * 1.1;
+      const ped = props.makePedestrian(s.x + s.nx * lat, s.z + s.nz * lat, s.tx, s.tz, i);
+      worldGroup.add(ped.mesh);
+      pedestrians.push(ped);
+    }
   }
 
   for (let i = 0; i < 65; i++) {
@@ -3103,7 +3175,12 @@ function updateMuteUI() {
 function applyQualitySettings() {
   qCfg = getQualityConfig();
   renderer.setPixelRatio(qCfg.dpr);
-  renderer.shadowMap.enabled = (qCfg.level === 'high');
+  renderer.shadowMap.enabled = (qCfg.level !== 'low');
+  renderer.toneMappingExposure = qCfg.level === 'cinematic' ? 1.14 : qCfg.level === 'ultra' ? 1.11 : 1.08;
+  if (sunLight.shadow && sunLight.shadow.mapSize.width !== qCfg.shadowSize) {
+    sunLight.shadow.mapSize.set(qCfg.shadowSize, qCfg.shadowSize);
+    if (sunLight.shadow.map) { sunLight.shadow.map.dispose(); sunLight.shadow.map = null; }
+  }
   $('fps-pill').classList.toggle('hidden', !store.settings.showFps);
 }
 function syncSettingsUI() {
@@ -3444,6 +3521,7 @@ $('tab-lb-crash').onclick = () => { lbTab = 'crash'; renderLeaderboard(); };
 
 $('btn-mute').onclick = () => { AudioSys.init(); AudioSys.setMuted(!AudioSys.muted); updateMuteUI(); };
 $('btn-sound-start').onclick = () => { AudioSys.init(); AudioSys.setMuted(!AudioSys.muted); updateMuteUI(); };
+$('btn-hud-crash').onclick = () => startCrashJunction(currentJunctionIdx);
 $('btn-cam').onclick = cycleCamera;
 $('btn-replay-hud').onclick = () => replayActive ? stopCrashReplay() : startCrashReplay();
 $('btn-res-replay').onclick = startCrashReplay;
@@ -4117,14 +4195,14 @@ function stepFreeDrivePhysics(dt) {
     camera.lookAt(carX + nfx * 20 - nrx * 0.30, 1.15 + carY, carZ + nfz * 20 - nrz * 0.30);
     $('cockpit-wheel').style.transform = `rotate(${(-carSteer * 75).toFixed(1)}deg)`;
   } else {
-    const camDist = camMode === 1 ? 8.2 : 11.4 + (spdAbs / 62) * 2.4;
-    const camHeight = camMode === 1 ? 3.2 : 4.9;
+    const camDist = camMode === 1 ? 6.2 : 7.4 + (spdAbs / 62) * 1.9;
+    const camHeight = camMode === 1 ? 2.2 : 2.68;
     const tgtX = carX - nfx * camDist + shakeX;
     const tgtZ = carZ - nfz * camDist;
-    camera.position.x += (tgtX - camera.position.x) * Math.min(1, dt * 7.5);
-    camera.position.y += (camHeight + carY + shakeY - camera.position.y) * Math.min(1, dt * 7.5);
-    camera.position.z += (tgtZ - camera.position.z) * Math.min(1, dt * 7.5);
-    camera.lookAt(carX + nfx * 7, 1.35 + carY, carZ + nfz * 7);
+    camera.position.x += (tgtX - camera.position.x) * Math.min(1, dt * 8.0);
+    camera.position.y += (camHeight + carY + shakeY - camera.position.y) * Math.min(1, dt * 8.0);
+    camera.position.z += (tgtZ - camera.position.z) * Math.min(1, dt * 8.0);
+    camera.lookAt(carX + nfx * 11, 1.48 + carY, carZ + nfz * 11);
   }
 
   // Race HUD
@@ -4333,19 +4411,20 @@ function animate(ts) {
 
   if (gameState === 'menu') {
     menuTime += rawDt;
-    const orbitR = 22;
-    carX = 4.8; carZ = -menuTime * 12;
+    carX = 4.2; carZ = -menuTime * 12;
     if (carZ < -90) carZ += 180;
     playerCar.root.position.set(carX, 0, carZ);
     playerCar.root.rotation.set(0, 0, 0);
     playerCar.wheels.forEach(w => { w.rotation.x -= 12 * rawDt * 1.1; });
-    const ang = Math.sin(menuTime * 0.25) * 0.6;
-    camera.position.set(carX + Math.sin(ang) * 11.5, 4.2 + Math.sin(menuTime * 0.45) * 0.35, carZ + Math.cos(ang) * 10.5);
-    camera.lookAt(carX, 1.35, carZ - 8);
+    const ang = Math.sin(menuTime * 0.25) * 0.32;
+    camera.position.set(carX + Math.sin(ang) * 7.8, 2.75 + Math.sin(menuTime * 0.45) * 0.18, carZ + Math.cos(ang) * 7.6);
+    camera.lookAt(carX, 1.48, carZ - 11);
     updateEnvironmentLighting(rawDt);
+    updatePedestrians(rawDt);
     updateCloth(ts * 0.001);
   } else if (gameState === 'playing') {
     updateEnvironmentLighting(rawDt);
+    updatePedestrians(rawDt);
     updateCloth(ts * 0.001);
     if (hitStopTimer > 0) {
       hitStopTimer -= rawDt;

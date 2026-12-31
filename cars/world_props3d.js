@@ -135,10 +135,23 @@
         g.add(cap);
       }
 
+      // Ground-floor shopfront awning & wrap-around upper balconies
+      const awningMat = neonMats[seed % neonMats.length];
+      const awning = new THREE.Mesh(new THREE.BoxGeometry(bw * 1.14, 0.35, bw * 1.14), roofTrimMat);
+      awning.position.y = Math.min(4.2, podiumH * 0.72);
+      g.add(awning);
+      if (bh > 20) {
+        for (let by = podiumH + 4.5; by < podiumH + mainH - 2; by += 5.5) {
+          const balc = new THREE.Mesh(new THREE.BoxGeometry(bw * 1.07, 0.35, bw * 1.07), roofTrimMat);
+          balc.position.y = by;
+          balc.castShadow = true;
+          g.add(balc);
+        }
+      }
+
       // Glowing neon crown band on Neon Bay or tall towers
       if (w.id === 'neon' || seed % 3 === 0) {
-        const nMat = neonMats[seed % neonMats.length];
-        const band = new THREE.Mesh(new THREE.BoxGeometry(topW + 0.7, 0.45, topW + 0.7), nMat);
+        const band = new THREE.Mesh(new THREE.BoxGeometry(topW + 0.7, 0.45, topW + 0.7), awningMat);
         band.position.y = roofY - 0.1;
         g.add(band);
       }
@@ -267,13 +280,80 @@
       return g;
     }
 
+    // 7. Decorative Promenade Planter Box with Tropical Foliage & Flowers
+    const planterMat = new THREE.MeshStandardMaterial({ color: 0x9aa0a6, roughness: 0.85 });
+    const flowerMat = new THREE.MeshStandardMaterial({ color: 0xe63946, roughness: 0.65 });
+    function makePlanterBox(x, z, yaw = 0) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = yaw;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.55, 2.4), planterMat);
+      box.position.y = 0.28; box.castShadow = true; box.receiveShadow = true; g.add(box);
+      [-0.6, 0, 0.6].forEach((fz, idx) => {
+        const bush = new THREE.Mesh(geo.palmCap, frondMat);
+        bush.scale.set(1.1, 0.9, 1.1);
+        bush.position.set(0, 0.72, fz); g.add(bush);
+        if (idx === 1) {
+          const fl = new THREE.Mesh(geo.palmCap, flowerMat);
+          fl.scale.setScalar(0.5); fl.position.set(0, 0.98, fz); g.add(fl);
+        }
+      });
+      return g;
+    }
+
+    // 8. Articulated 3D Walking Pedestrian NPC (casts long golden-hour shadow)
+    const skinMat = new THREE.MeshStandardMaterial({ color: 0xd9a78b, roughness: 0.75 });
+    const shirtPalette = [0xf4f1de, 0xe76f51, 0x2a9d8f, 0xe9c46a, 0x457b9d, 0xffffff].map(
+      c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8 })
+    );
+    const pantsMat = new THREE.MeshStandardMaterial({ color: 0x262936, roughness: 0.85 });
+    const pedHeadGeo = new THREE.SphereGeometry(0.14, 8, 6);
+    const pedTorsoGeo = new THREE.BoxGeometry(0.38, 0.54, 0.22);
+    const pedLimbGeo = new THREE.BoxGeometry(0.13, 0.58, 0.14);
+
+    function makePedestrian(x, z, tx, tz, seed = 0) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      g.rotation.y = Math.atan2(tx, tz);
+
+      const torso = new THREE.Mesh(pedTorsoGeo, shirtPalette[seed % shirtPalette.length]);
+      torso.position.y = 1.08; torso.castShadow = true; g.add(torso);
+
+      const head = new THREE.Mesh(pedHeadGeo, skinMat);
+      head.position.y = 1.50; head.castShadow = true; g.add(head);
+
+      const legL = new THREE.Mesh(pedLimbGeo, pantsMat);
+      legL.position.set(-0.10, 0.45, 0); legL.castShadow = true; g.add(legL);
+      const legR = new THREE.Mesh(pedLimbGeo, pantsMat);
+      legR.position.set(0.10, 0.45, 0); legR.castShadow = true; g.add(legR);
+
+      const armL = new THREE.Mesh(pedLimbGeo, shirtPalette[seed % shirtPalette.length]);
+      armL.scale.set(0.75, 0.82, 0.75);
+      armL.position.set(-0.26, 1.02, 0); g.add(armL);
+      const armR = new THREE.Mesh(pedLimbGeo, shirtPalette[seed % shirtPalette.length]);
+      armR.scale.set(0.75, 0.82, 0.75);
+      armR.position.set(0.26, 1.02, 0); g.add(armR);
+
+      return {
+        mesh: g, legL, legR, armL, armR,
+        originX: x, originZ: z, tx, tz,
+        speed: 1.35 + (seed % 4) * 0.25,
+        phase: seed * 1.3,
+        dist: 0,
+        dir: (seed % 2 === 0 ? 1 : -1),
+        maxDist: 16
+      };
+    }
+
     return {
       makePalmTree,
       makeDetailedBuilding,
       makeCanyonMesa,
       makeDockyardStructure,
       makeStreetLight,
-      makeGrandstand
+      makeGrandstand,
+      makePlanterBox,
+      makePedestrian
     };
   }
 

@@ -243,6 +243,15 @@
     worldGroup.add(buildSideRibbon(THREE, track.samples, -track.halfWidth - 1.2, -track.halfWidth + 0.15, 0.075, curbMat));
     worldGroup.add(buildSideRibbon(THREE, track.samples, track.halfWidth - 0.15, track.halfWidth + 1.2, 0.075, curbMat));
 
+    // 2b. Paved Sidewalk / Coastal Promenade along right-hand outer edge
+    const walkMat = new THREE.MeshStandardMaterial({
+      color: w.id === 'neon' ? 0x262938 : w.id === 'canyon' ? 0x8f7560 : 0xc8b9a6,
+      roughness: 0.88,
+      metalness: 0.04
+    });
+    worldGroup.add(buildSideRibbon(THREE, track.samples, track.halfWidth + 2.0, track.halfWidth + 7.6, 0.068, walkMat));
+    worldGroup.add(buildSideRibbon(THREE, track.samples, -track.halfWidth - 6.2, -track.halfWidth - 2.0, 0.068, walkMat));
+
     // 3. Outer safety guardrails (visual posts + continuous rail)
     const railMat = new THREE.MeshStandardMaterial({
       color: w.id === 'neon' ? 0x223355 : 0xcbd2d9,
