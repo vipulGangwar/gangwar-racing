@@ -1812,8 +1812,18 @@ function makeDetailedWheel(radius, width, tireMat, chromeMat, darkMat, caliperMa
     hub.rotation.z = Math.PI / 2; hub.position.x = sx + (sx > 0 ? 0.014 : -0.014); wMesh.add(hub);
   });
   if (caliperMat) {
-    const disc = new THREE.Mesh(cylGeo(radius * 0.5, radius * 0.5, 0.05, 14), chromeMat);
+    const disc = new THREE.Mesh(cylGeo(radius * 0.5, radius * 0.5, 0.05, 16), chromeMat);
     disc.rotation.z = Math.PI / 2; wMesh.add(disc);
+    const hat = new THREE.Mesh(cylGeo(radius * 0.24, radius * 0.24, 0.07, 12), darkMat);
+    hat.rotation.z = Math.PI / 2; wMesh.add(hat);
+    // Subtle slotted rotor accents so rotor spin is clearly visible behind mag spokes
+    for (let s = 0; s < 4; s++) {
+      const slot = new THREE.Mesh(boxGeo(0.062, radius * 0.22, 0.024), darkMat);
+      const ang = (s / 4) * Math.PI * 2;
+      slot.position.set(0, Math.sin(ang) * radius * 0.36, Math.cos(ang) * radius * 0.36);
+      slot.rotation.x = -ang;
+      wMesh.add(slot);
+    }
   }
   return wMesh;
 }
@@ -1829,7 +1839,9 @@ function buildRetroCoupe(bodyHex = 0xd93829, stripeHex = 0xfff3d6) {
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x1e1f24, metalness: 0.35, roughness: 0.62 });
   const glassMat = new THREE.MeshStandardMaterial({ color: 0x101826, metalness: 0.88, roughness: 0.08, transparent: true, opacity: 0.86, envMapIntensity: 1.5 });
   const tireMat = new THREE.MeshStandardMaterial({ color: 0x151517, roughness: 0.92 });
-  const amberMat = new THREE.MeshBasicMaterial({ color: 0xff9f1a });
+  const turnLMat = new THREE.MeshBasicMaterial({ color: 0x553308 });
+  const turnRMat = new THREE.MeshBasicMaterial({ color: 0x553308 });
+  const reverseMat = new THREE.MeshBasicMaterial({ color: 0x3a3d42 });
   const plateMat = new THREE.MeshBasicMaterial({ color: 0xf4e3b2 });
   const tailMat = new THREE.MeshBasicMaterial({ color: 0xcc2222 });
   const headMat = new THREE.MeshBasicMaterial({ color: 0xfff6cf });
@@ -1902,19 +1914,57 @@ function buildRetroCoupe(bodyHex = 0xd93829, stripeHex = 0xfff3d6) {
     const bp = new THREE.Mesh(boxGeo(0.05, 0.42, 0.08), trimMat);
     bp.position.set(px, 1.14, 0.22); cabin.add(bp);
   });
+
+  // Twin articulated matte-black windshield wipers (aligned to front glass slope)
+  const wiperMount = new THREE.Group();
+  wiperMount.position.set(0, 1.148, -0.669);
+  wiperMount.rotation.x = -0.687;
+  const makeWiper = (pivotX) => {
+    const piv = new THREE.Group();
+    piv.position.set(pivotX, 0.025, -0.285);
+    const baseCap = new THREE.Mesh(cylGeo(0.028, 0.032, 0.03, 8), trimMat);
+    piv.add(baseCap);
+    const arm = new THREE.Mesh(boxGeo(0.42, 0.016, 0.022), trimMat);
+    arm.position.set(0.20, 0.012, 0.02);
+    arm.rotation.y = -0.10;
+    piv.add(arm);
+    const blade = new THREE.Mesh(boxGeo(0.56, 0.022, 0.018), trimMat);
+    blade.position.set(0.32, 0.004, 0.045);
+    piv.add(blade);
+    return piv;
+  };
+  const wiperL = makeWiper(-0.56);
+  const wiperR = makeWiper(0.04);
+  wiperL.rotation.y = 0.08;
+  wiperR.rotation.y = 0.08;
+  wiperMount.add(wiperL, wiperR);
+  cabin.add(wiperMount);
   body.add(cabin);
 
-  // Detachable Sculpted Hood with shaker power bulge & racing stripes
+  // Subtle recessed V8 engine bay details revealed when hood opens
+  const engBay = new THREE.Mesh(boxGeo(1.42, 0.22, 1.16), trimMat);
+  engBay.position.set(0, 0.78, -1.52); body.add(engBay);
+  const engBlock = new THREE.Mesh(boxGeo(0.58, 0.16, 0.76), new THREE.MeshStandardMaterial({ color: 0xb8291e, roughness: 0.45, metalness: 0.3 }));
+  engBlock.position.set(0, 0.88, -1.54); body.add(engBlock);
+  const airCleaner = new THREE.Mesh(cylGeo(0.24, 0.25, 0.09, 14), chromeMat);
+  airCleaner.position.set(0, 0.965, -1.54); body.add(airCleaner);
+  [-0.28, 0.28].forEach(vx => {
+    const valveCover = new THREE.Mesh(boxGeo(0.14, 0.07, 0.64), chromeMat);
+    valveCover.position.set(vx, 0.92, -1.54); body.add(valveCover);
+  });
+
+  // Detachable & Hinge-Pivoted Sculpted Hood with shaker power bulge & racing stripes
   const hoodGroup = new THREE.Group();
+  hoodGroup.position.set(0, 0.945, -0.78);
   const hoodBase = new THREE.Mesh(boxGeo(1.78, 0.08, 1.48), paintMat);
-  hoodBase.position.set(0, 0.945, -1.52); hoodBase.rotation.x = 0.03; hoodGroup.add(hoodBase);
+  hoodBase.position.set(0, 0, -0.74); hoodBase.rotation.x = 0.03; hoodGroup.add(hoodBase);
   const bulge = new THREE.Mesh(boxGeo(0.92, 0.095, 1.18), paintMat);
-  bulge.position.set(0, 0.995, -1.46); bulge.rotation.x = 0.03; hoodGroup.add(bulge);
+  bulge.position.set(0, 0.05, -0.68); bulge.rotation.x = 0.03; hoodGroup.add(bulge);
   const scoop = new THREE.Mesh(boxGeo(0.68, 0.06, 0.14), trimMat);
-  scoop.position.set(0, 1.02, -2.02); hoodGroup.add(scoop);
+  scoop.position.set(0, 0.075, -1.24); hoodGroup.add(scoop);
   [-0.23, 0.23].forEach(sx => {
     const sh = new THREE.Mesh(boxGeo(0.24, 0.024, 1.44), stripeMat);
-    sh.position.set(sx, 1.04, -1.50); sh.rotation.x = 0.03; hoodGroup.add(sh);
+    sh.position.set(sx, 0.095, -0.72); sh.rotation.x = 0.03; hoodGroup.add(sh);
   });
   body.add(hoodGroup);
 
@@ -1958,32 +2008,42 @@ function buildRetroCoupe(bodyHex = 0xd93829, stripeHex = 0xfff3d6) {
     hl.rotation.x = Math.PI / 2; hl.position.set(hx, 0.01, -0.045); grille.add(hl);
   });
   body.add(grille);
-  [-0.72, 0.72].forEach(ax => {
-    const ind = new THREE.Mesh(boxGeo(0.24, 0.08, 0.06), amberMat);
+  [[-0.72, turnLMat], [0.72, turnRMat]].forEach(([ax, mat]) => {
+    const ind = new THREE.Mesh(boxGeo(0.24, 0.08, 0.06), mat);
     ind.position.set(ax, 0.36, -2.42); body.add(ind);
   });
 
-  // Recessed Rear Fascia, triple-bar taillights & license plate
+  // Recessed Rear Fascia, triple-bar taillights, turn signals, reverse lights & license plate
   const rPanel = new THREE.Mesh(boxGeo(1.86, 0.30, 0.08), trimMat);
   rPanel.position.set(0, 0.71, 2.43); body.add(rPanel);
   [-0.72, -0.56, -0.40, 0.40, 0.56, 0.72].forEach(tx => {
     const tl = new THREE.Mesh(boxGeo(0.10, 0.21, 0.06), tailMat);
     tl.position.set(tx, 0.71, 2.47); body.add(tl);
   });
+  // Rear amber turn signals (outer flanks)
+  [[-0.86, turnLMat], [0.86, turnRMat]].forEach(([ax, mat]) => {
+    const rInd = new THREE.Mesh(boxGeo(0.09, 0.17, 0.06), mat);
+    rInd.position.set(ax, 0.71, 2.47); body.add(rInd);
+  });
+  // Crisp white rear reverse lights
+  [-0.24, 0.24].forEach(rx => {
+    const rev = new THREE.Mesh(boxGeo(0.11, 0.11, 0.06), reverseMat);
+    rev.position.set(rx, 0.71, 2.47); body.add(rev);
+  });
   const plate = new THREE.Mesh(boxGeo(0.42, 0.18, 0.05), plateMat);
   plate.position.set(0, 0.48, 2.52); body.add(plate);
 
-  // Detachable Sculpted Doors with chrome beltline trim & recessed door handles
-  const doorL = new THREE.Group(); doorL.position.set(-1.02, 0.66, -0.08);
-  doorL.add(new THREE.Mesh(boxGeo(0.09, 0.54, 1.48), paintMat));
-  const trimL = new THREE.Mesh(boxGeo(0.11, 0.035, 1.46), chromeMat); trimL.position.y = 0.08; doorL.add(trimL);
-  const hdlL = new THREE.Mesh(boxGeo(0.12, 0.04, 0.18), chromeMat); hdlL.position.set(-0.01, 0.18, 0.42); doorL.add(hdlL);
+  // Detachable & Hinge-Pivoted Sculpted Doors with chrome beltline trim & recessed door handles
+  const doorL = new THREE.Group(); doorL.position.set(-1.02, 0.66, -0.82);
+  const dMeshL = new THREE.Mesh(boxGeo(0.09, 0.54, 1.48), paintMat); dMeshL.position.z = 0.74; doorL.add(dMeshL);
+  const trimL = new THREE.Mesh(boxGeo(0.11, 0.035, 1.46), chromeMat); trimL.position.set(0, 0.08, 0.74); doorL.add(trimL);
+  const hdlL = new THREE.Mesh(boxGeo(0.12, 0.04, 0.18), chromeMat); hdlL.position.set(-0.01, 0.18, 1.16); doorL.add(hdlL);
   body.add(doorL);
 
-  const doorR = new THREE.Group(); doorR.position.set(1.02, 0.66, -0.08);
-  doorR.add(new THREE.Mesh(boxGeo(0.09, 0.54, 1.48), paintMat));
-  const trimR = new THREE.Mesh(boxGeo(0.11, 0.035, 1.46), chromeMat); trimR.position.y = 0.08; doorR.add(trimR);
-  const hdlR = new THREE.Mesh(boxGeo(0.12, 0.04, 0.18), chromeMat); hdlR.position.set(0.01, 0.18, 0.42); doorR.add(hdlR);
+  const doorR = new THREE.Group(); doorR.position.set(1.02, 0.66, -0.82);
+  const dMeshR = new THREE.Mesh(boxGeo(0.09, 0.54, 1.48), paintMat); dMeshR.position.z = 0.74; doorR.add(dMeshR);
+  const trimR = new THREE.Mesh(boxGeo(0.11, 0.035, 1.46), chromeMat); trimR.position.set(0, 0.08, 0.74); doorR.add(trimR);
+  const hdlR = new THREE.Mesh(boxGeo(0.12, 0.04, 0.18), chromeMat); hdlR.position.set(0.01, 0.18, 1.16); doorR.add(hdlR);
   body.add(doorR);
 
   // Detachable Chrome Bullet Racing Mirrors
@@ -2001,11 +2061,27 @@ function buildRetroCoupe(bodyHex = 0xd93829, stripeHex = 0xfff3d6) {
   const wing = new THREE.Mesh(boxGeo(1.94, 0.13, 0.22), trimMat);
   wing.position.set(0, 1.03, 2.30); wing.rotation.x = -0.36; body.add(wing);
 
-  // Twin Angled Chrome Exhaust Pipes
+  // Twin Angled Chrome Exhaust Pipes + Additive Backfire Flame Cones
   [-0.56, 0.56].forEach(ex => {
     const pipe = new THREE.Mesh(cylGeo(0.065, 0.065, 0.34, 10), chromeMat);
     pipe.rotation.x = Math.PI / 2 - 0.12; pipe.position.set(ex, 0.30, 2.48); body.add(pipe);
   });
+  const bfOuterMat = new THREE.MeshBasicMaterial({ color: 0xff6a1a, transparent: true, opacity: 0.92, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const bfCoreMat = new THREE.MeshBasicMaterial({ color: 0x8ef7ff, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide });
+  const bfOuterGeo = new THREE.ConeGeometry(0.095, 0.58, 10);
+  const bfCoreGeo = new THREE.ConeGeometry(0.048, 0.34, 8);
+  const makeBackfire = (ex) => {
+    const g = new THREE.Group();
+    g.position.set(ex, 0.32, 2.66);
+    g.rotation.x = Math.PI / 2 - 0.12;
+    const outer = new THREE.Mesh(bfOuterGeo, bfOuterMat); outer.position.y = 0.29; g.add(outer);
+    const core = new THREE.Mesh(bfCoreGeo, bfCoreMat); core.position.y = 0.17; g.add(core);
+    g.visible = false;
+    body.add(g);
+    return g;
+  };
+  const backfireL = makeBackfire(-0.56);
+  const backfireR = makeBackfire(0.56);
 
   // Soft additive volumetric headlight ground beams (for dusk/night/rain)
   const headlightCones = new THREE.Group();
@@ -2018,7 +2094,7 @@ function buildRetroCoupe(bodyHex = 0xd93829, stripeHex = 0xfff3d6) {
   headlightCones.visible = false;
   root.add(headlightCones);
 
-  // 4-Corner Independent Suspension Wheels (deep-dish 5-spoke mags, slightly wider rear!)
+  // 4-Corner Independent Suspension Wheels (deep-dish 5-spoke mags, slightly wider rear + fixed calipers!)
   const wheels = [], frontPivots = [], wheelPivots = [];
   [
     { x: -1.01, z: -1.52, front: true, r: 0.37, w: 0.26 },
@@ -2029,7 +2105,12 @@ function buildRetroCoupe(bodyHex = 0xd93829, stripeHex = 0xfff3d6) {
     const pivot = new THREE.Group();
     pivot.position.set(wc.x, wc.r, wc.z);
     const wMesh = makeDetailedWheel(wc.r, wc.w, tireMat, chromeMat, trimMat, caliperMat);
-    pivot.add(wMesh); root.add(pivot);
+    pivot.add(wMesh);
+    // Stationary red brake caliper mounted to non-spinning hub pivot
+    const caliper = new THREE.Mesh(boxGeo(0.11, 0.21, 0.14), caliperMat);
+    caliper.position.set(wc.x < 0 ? -0.05 : 0.05, 0.04, wc.front ? 0.15 : -0.15);
+    pivot.add(caliper);
+    root.add(pivot);
     wheels.push(wMesh); wheelPivots.push(pivot);
     if (wc.front) frontPivots.push(pivot);
   });
@@ -2044,6 +2125,7 @@ function buildRetroCoupe(bodyHex = 0xd93829, stripeHex = 0xfff3d6) {
   return {
     root, body, chassis, cabin, hoodGroup, fBumper, rBumper, wing, grille,
     doorL, doorR, mirrorL, mirrorR,
+    backfireL, backfireR, turnLMat, turnRMat, reverseMat, wiperL, wiperR,
     wheels, frontPivots, wheelPivots, paintMat, stripeMat, tailMat, headMat, headlightCones,
     parts: { fBumper: true, rBumper: true, wing: true, hood: true, doorL: true, doorR: true, mirrorL: true, mirrorR: true }
   };
@@ -2136,6 +2218,57 @@ function buildTrafficVehicle(kind = 'car', colorHex = 0x457b9d) {
     const haz = new THREE.Mesh(cylGeo(1.08, 1.08, 0.55, 18), new THREE.MeshBasicMaterial({ color: 0xff5c1f }));
     haz.rotation.x = Math.PI / 2; haz.position.set(0, 1.88, 1.38); g.add(haz);
     wheelCoords = [[-1.18, -3.55], [1.18, -3.55], [-1.18, -1.85], [1.18, -1.85], [-1.18, 2.45], [1.18, 2.45], [-1.18, 3.45], [1.18, 3.45]];
+  } else if (kind === 'pickup') {
+    // Classic 1970s sculpted pickup truck with open cargo bed
+    w = 2.02; h = 1.72; len = 5.15; value = 34000; mass = 1.45;
+    const lowerPts = [
+      [-2.56, 0.38], [-2.52, 0.94], [-2.28, 1.06], [-0.95, 1.12],
+      [2.52, 1.10], [2.56, 0.40], [2.04, 0.38], [1.94, 0.68],
+      [1.18, 0.68], [1.08, 0.36], [-1.12, 0.36], [-1.22, 0.68],
+      [-1.96, 0.68], [-2.06, 0.38]
+    ];
+    const pkLower = makeSideProfileMesh(lowerPts, 1.92, 0.06, mat);
+    pkLower.castShadow = true; pkLower.receiveShadow = true; g.add(pkLower);
+    const cabPts = [
+      [-1.02, 1.08], [-0.56, 1.72], [0.24, 1.72], [0.34, 1.08]
+    ];
+    const pkCab = makeSideProfileMesh(cabPts, 1.78, 0.05, mat);
+    pkCab.castShadow = true; g.add(pkCab);
+    // Windshield, rear cab window & side windows
+    const fW = new THREE.Mesh(boxGeo(1.68, 0.04, 0.72), glass);
+    fW.position.set(0, 1.41, -0.79); fW.rotation.x = 0.88; g.add(fW);
+    const rW = new THREE.Mesh(boxGeo(1.56, 0.42, 0.05), glass);
+    rW.position.set(0, 1.42, 0.31); g.add(rW);
+    const sW = new THREE.Mesh(boxGeo(1.88, 0.42, 0.78), glass);
+    sW.position.set(0, 1.42, -0.18); g.add(sW);
+    // Open cargo bed with dark matte liner & tailgate chrome trim
+    const bedLiner = new THREE.Mesh(boxGeo(1.76, 0.10, 2.08), trimMat);
+    bedLiner.position.set(0, 0.80, 1.44); g.add(bedLiner);
+    [-0.90, 0.90].forEach(bx => {
+      const rail = new THREE.Mesh(boxGeo(0.16, 0.42, 2.20), mat);
+      rail.position.set(bx, 1.02, 1.44); rail.castShadow = true; g.add(rail);
+      const railCap = new THREE.Mesh(boxGeo(0.17, 0.035, 2.20), chromeMat);
+      railCap.position.set(bx, 1.24, 1.44); g.add(railCap);
+    });
+    const bedFront = new THREE.Mesh(boxGeo(1.84, 0.42, 0.12), trimMat);
+    bedFront.position.set(0, 1.02, 0.40); g.add(bedFront);
+    const tailgate = new THREE.Mesh(boxGeo(1.90, 0.46, 0.12), mat);
+    tailgate.position.set(0, 0.98, 2.52); g.add(tailgate);
+    const tgTrim = new THREE.Mesh(boxGeo(1.78, 0.08, 0.05), chromeMat);
+    tgTrim.position.set(0, 1.06, 2.59); g.add(tgTrim);
+    // Classic chrome bumpers, grille, side trim & mirrors
+    const fB = new THREE.Mesh(boxGeo(2.06, 0.18, 0.20), chromeMat); fB.position.set(0, 0.46, -2.62); g.add(fB);
+    const rB = new THREE.Mesh(boxGeo(2.06, 0.18, 0.22), chromeMat); rB.position.set(0, 0.46, 2.62); g.add(rB);
+    const gr = new THREE.Mesh(boxGeo(1.48, 0.34, 0.08), chromeMat); gr.position.set(0, 0.78, -2.56); g.add(gr);
+    const grIn = new THREE.Mesh(boxGeo(1.36, 0.24, 0.09), trimMat); grIn.position.set(0, 0.78, -2.57); g.add(grIn);
+    const grBar = new THREE.Mesh(boxGeo(1.36, 0.035, 0.10), chromeMat); grBar.position.set(0, 0.78, -2.57); g.add(grBar);
+    [-1.02, 1.02].forEach(mx => {
+      const sideStripe = new THREE.Mesh(boxGeo(0.05, 0.04, 4.90), chromeMat);
+      sideStripe.position.set(mx, 0.88, -0.02); g.add(sideStripe);
+      const mir = new THREE.Mesh(boxGeo(0.14, 0.12, 0.06), chromeMat);
+      mir.position.set(mx * 1.05, 1.24, -0.56); g.add(mir);
+    });
+    wheelCoords = [[-1.00, -1.58], [1.00, -1.58], [-1.00, 1.56], [1.00, 1.56]];
   } else {
     // Classic 70s/80s sculpted sedan
     const carPts = [
@@ -2164,9 +2297,10 @@ function buildTrafficVehicle(kind = 'car', colorHex = 0x457b9d) {
   });
 
   // Detailed multi-spoke wheels
+  const wheelR = kind === 'bus' || kind === 'tanker' ? 0.44 : kind === 'pickup' ? 0.40 : 0.36;
   wheelCoords.forEach(([wx, zp]) => {
-    const wh = makeDetailedWheel(kind === 'bus' || kind === 'tanker' ? 0.44 : 0.36, 0.26, wheelMat, chromeMat, trimMat);
-    wh.position.set(wx, kind === 'bus' || kind === 'tanker' ? 0.44 : 0.36, zp);
+    const wh = makeDetailedWheel(wheelR, kind === 'pickup' ? 0.28 : 0.26, wheelMat, chromeMat, trimMat);
+    wh.position.set(wx, wheelR, zp);
     g.add(wh);
   });
 
@@ -2811,7 +2945,7 @@ function buildOpenWorld(worldIndex) {
     const roadIdx = GRID_MIN + (i % (GRID_MAX - GRID_MIN + 1));
     const dir = (Math.floor(i / 2) % 2 === 0) ? 1 : -1;
     const laneOffset = dir * 4.8; // Right-hand driving
-    const kinds = ['car', 'car', 'car', 'van', 'bus'];
+    const kinds = ['car', 'car', 'pickup', 'van', 'bus', 'car', 'pickup'];
     const kind = kinds[i % kinds.length];
     const personality = personalities[i % personalities.length];
     const baseSpd = personality === 'aggressive' ? 18 + Math.random() * 6 : personality === 'cautious' ? 9 + Math.random() * 3 : 12 + Math.random() * 5;
@@ -2944,6 +3078,8 @@ let wheelSusp = [0, 0, 0, 0];
 let hullHealth = 100, engineHealth = 100, suspDamage = 0, alignPull = 0;
 let absActive = false, absPulseTimer = 0;
 let damageZones = { front: 0, rear: 0, left: 0, right: 0 };
+let backfireTimer = 0, prevThrottleUp = false, turnBlinkTimer = 0;
+let doorsOpen = false, doorsOpenAnim = 0, wiperPhase = 0;
 
 // Open-world challenges & scoring
 let speedTraps = [], driftZones = [];
@@ -2980,14 +3116,20 @@ function resetCarAppearanceAndDamage() {
   playerCar.rBumper.position.set(0, 0.45, 2.48);
   playerCar.wing.position.set(0, 1.03, 2.30);
   playerCar.wing.rotation.x = -0.36;
-  playerCar.hoodGroup.position.set(0, 0, 0);
-  playerCar.doorL.position.set(-1.02, 0.66, -0.08);
-  playerCar.doorR.position.set(1.02, 0.66, -0.08);
+  playerCar.hoodGroup.position.set(0, 0.945, -0.78);
+  playerCar.doorL.position.set(-1.02, 0.66, -0.82);
+  playerCar.doorR.position.set(1.02, 0.66, -0.82);
   playerCar.mirrorL.position.set(-1.08, 0.99, -0.52);
   playerCar.mirrorR.position.set(1.08, 0.99, -0.52);
   playerCar.chassis.scale.set(1, 1, 1);
   playerCar.cabin.rotation.set(0, 0, 0);
   playerCar.grille.position.set(0, 0.68, -2.44);
+  playerCar.backfireL.visible = false; playerCar.backfireR.visible = false;
+  playerCar.turnLMat.color.setHex(0x553308); playerCar.turnRMat.color.setHex(0x553308);
+  playerCar.reverseMat.color.setHex(0x3a3d42);
+  playerCar.wiperL.rotation.y = 0.08; playerCar.wiperR.rotation.y = 0.08;
+  backfireTimer = 0; prevThrottleUp = false; turnBlinkTimer = 0;
+  doorsOpen = false; doorsOpenAnim = 0; wiperPhase = 0;
 }
 
 function applyCarDamage(impactDirLocalZ, impactDirLocalX, force) {
@@ -3001,7 +3143,7 @@ function applyCarDamage(impactDirLocalZ, impactDirLocalX, force) {
   if (impactDirLocalZ < -0.3) {
     damageZones.front = Math.min(1, damageZones.front + f * 0.6);
     playerCar.grille.position.z = -2.44 + damageZones.front * 0.24;
-    playerCar.hoodGroup.rotation.x = -damageZones.front * 0.16;
+    playerCar.hoodGroup.rotation.x = damageZones.front * 0.16;
     if (damageZones.front > 0.36 && playerCar.parts.fBumper) detachCarPart('fBumper', { x: velX * 0.5, z: velZ * 0.5 });
     if (damageZones.front > 0.78 && playerCar.parts.hood) detachCarPart('hood', { x: velX * 0.4, z: velZ * 0.4 });
   } else if (impactDirLocalZ > 0.3) {
@@ -3099,6 +3241,16 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyT' && gameState === 'playing') cycleTimeOfDay();
   if (e.code === 'KeyY' && gameState === 'playing') cycleWeather();
   if (e.code === 'KeyC' && gameState === 'playing') cycleCamera();
+  if (e.code === 'KeyO' && gameState === 'playing') {
+    const mphCheck = Math.abs(carForwardSpeed) * 2.24;
+    if (!doorsOpen && mphCheck > 15) {
+      showToast('SLOW DOWN TO OPEN DOORS');
+    } else {
+      doorsOpen = !doorsOpen;
+      showToast(doorsOpen ? 'DOORS & HOOD OPEN' : 'DOORS & HOOD CLOSED');
+      AudioSys.tone(doorsOpen ? 220 : 180, 0.08, 'triangle', 0.05, doorsOpen ? 310 : 120);
+    }
+  }
 });
 window.addEventListener('keyup', e => {
   if (e.code === 'ArrowUp' || e.code === 'KeyW') keys.up = false;
@@ -3515,14 +3667,23 @@ function stepFreeDrivePhysics(dt) {
   fwd += longAccel * dt;
   fwd = Math.max(-18, Math.min(maxFwd, fwd));
 
-  // Automatic 5-speed gearbox + RPM calculation
+  // Automatic 5-speed gearbox + RPM calculation + exhaust backfire triggers
   const spdAbs = Math.abs(fwd);
   const gearTops = [13, 24, 36, 47, 62];
   carGear = 1;
   for (let i = 0; i < gearTops.length; i++) {
     if (spdAbs > gearTops[i] * 0.88 && i < 4) carGear = i + 2;
   }
-  if (carGear !== lastGear) { lastGear = carGear; AudioSys.gearShift(); }
+  if (carGear !== lastGear) {
+    if (spdAbs > 8) backfireTimer = Math.max(backfireTimer, 0.15 + Math.random() * 0.08);
+    lastGear = carGear; AudioSys.gearShift();
+  }
+  if (prevThrottleUp && !keys.up && carRPM > 0.62 && fwd > 8) {
+    backfireTimer = Math.max(backfireTimer, 0.16 + Math.random() * 0.10);
+  } else if (keys.up && carRPM > 0.96 && Math.random() < 0.06) {
+    backfireTimer = Math.max(backfireTimer, 0.08);
+  }
+  prevThrottleUp = keys.up;
   const gMin = carGear === 1 ? 0 : gearTops[carGear - 2] * 0.72;
   const gMax = gearTops[carGear - 1];
   carRPM = Math.max(0.18, Math.min(1.05, (spdAbs - gMin) / Math.max(6, gMax - gMin)));
@@ -3656,6 +3817,59 @@ function stepFreeDrivePhysics(dt) {
   });
   playerCar.frontPivots.forEach(p => { p.rotation.y = carSteer * 0.44; });
   playerCar.wheels.forEach(w => { w.rotation.x -= fwd * dt * 1.15; });
+
+  // Exhaust backfire flame cones animation
+  if (backfireTimer > 0) {
+    backfireTimer = Math.max(0, backfireTimer - dt);
+    const flicker = backfireTimer > 0 && Math.random() < 0.78;
+    playerCar.backfireL.visible = flicker;
+    playerCar.backfireR.visible = flicker;
+    if (flicker) {
+      const sL = 0.72 + Math.random() * 0.62, lL = 0.75 + Math.random() * 1.05;
+      const sR = 0.72 + Math.random() * 0.62, lR = 0.75 + Math.random() * 1.05;
+      playerCar.backfireL.scale.set(sL, lL, sL);
+      playerCar.backfireR.scale.set(sR, lR, sR);
+    }
+  } else {
+    playerCar.backfireL.visible = false;
+    playerCar.backfireR.visible = false;
+  }
+
+  // Working amber turn signals & crisp white reverse lights
+  if (keys.left || keys.right) {
+    const blinkOn = Math.floor(turnBlinkTimer * 3.6) % 2 === 0;
+    turnBlinkTimer += dt;
+    playerCar.turnLMat.color.setHex(keys.left && !keys.right && blinkOn ? 0xffae19 : 0x553308);
+    playerCar.turnRMat.color.setHex(keys.right && !keys.left && blinkOn ? 0xffae19 : 0x553308);
+  } else {
+    turnBlinkTimer = 0;
+    playerCar.turnLMat.color.setHex(0x553308);
+    playerCar.turnRMat.color.setHex(0x553308);
+  }
+  playerCar.reverseMat.color.setHex(carForwardSpeed < -0.5 ? 0xf6fbff : 0x3a3d42);
+
+  // Opening doors & hood animation (auto-close above 15 MPH)
+  if (doorsOpen && mphNow > 15) {
+    doorsOpen = false;
+    showToast('DOORS AUTO-CLOSED');
+  }
+  const targetOpen = doorsOpen ? 1 : 0;
+  doorsOpenAnim += (targetOpen - doorsOpenAnim) * Math.min(1, dt * 5.2);
+  if (playerCar.parts.doorL) playerCar.doorL.rotation.y = -doorsOpenAnim * 1.05;
+  if (playerCar.parts.doorR) playerCar.doorR.rotation.y = doorsOpenAnim * 1.05;
+  if (playerCar.parts.hood) playerCar.hoodGroup.rotation.x = Math.max(damageZones.front * 0.16, doorsOpenAnim * 0.82);
+
+  // Rain-sensing windshield wipers
+  if (weatherIntensity > 0.22) {
+    wiperPhase += dt * (2.6 + weatherIntensity * 2.4);
+    const sweep = 0.08 + Math.abs(Math.sin(wiperPhase)) * 1.38;
+    playerCar.wiperL.rotation.y = sweep;
+    playerCar.wiperR.rotation.y = sweep;
+  } else {
+    wiperPhase = 0;
+    playerCar.wiperL.rotation.y += (0.08 - playerCar.wiperL.rotation.y) * Math.min(1, dt * 6);
+    playerCar.wiperR.rotation.y += (0.08 - playerCar.wiperR.rotation.y) * Math.min(1, dt * 6);
+  }
 
   // Traffic lights
   trafficLightTimer += dt;
