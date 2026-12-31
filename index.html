@@ -657,6 +657,7 @@
 <script src="cars/player_fleet.js"></script>
 <script src="cars/traffic_fleet.js"></script>
 <script src="cars/race_tracks.js"></script>
+<script src="cars/world_props3d.js"></script>
 <script>
 (() => {
 'use strict';
@@ -2648,36 +2649,33 @@ function buildOpenWorld(worldIndex) {
   const bldgMat = new THREE.MeshStandardMaterial({
     map: bldgTex, normalMap: bldgNorm, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.72, metalness: 0.12
   });
-  const mesaMat = new THREE.MeshStandardMaterial({ color: 0x9c462b, roughness: 0.92 });
-  const trunkMat = new THREE.MeshStandardMaterial({ color: 0x6e472b, roughness: 0.9 });
-  const leafMat = new THREE.MeshStandardMaterial({ color: 0x2d7a47, roughness: 0.75 });
   const lampBulbMat = new THREE.MeshBasicMaterial({ color: w.id === "neon" ? 0x2cf2ff : 0xffe49e });
   streetLampBulbMats.push(lampBulbMat);
+  const props = window.WorldProps3D ? window.WorldProps3D.createPropsKit(THREE, w, {
+    trimMat, chromeMat, bldgMat, lampBulbMat
+  }) : null;
 
   for (let i = 0; i < activeTrack.N; i += 10) {
     const s = activeTrack.samples[i];
     const side = (i % 20 === 0) ? 1 : -1;
     const lx = s.x + s.nx * side * (activeTrack.halfWidth + 3.2);
     const lz = s.z + s.nz * side * (activeTrack.halfWidth + 3.2);
-    const pole = new THREE.Mesh(boxGeo(0.24, 6.4, 0.24), trimMat);
-    pole.position.set(lx, 3.2, lz); worldGroup.add(pole);
-    const bulb = new THREE.Mesh(boxGeo(0.9, 0.22, 0.42), lampBulbMat);
-    bulb.position.set(lx - s.nx * side * 0.6, 6.3, lz - s.nz * side * 0.6);
-    worldGroup.add(bulb);
+    if (props) {
+      worldGroup.add(props.makeStreetLight(lx, lz, s.nx, s.nz, side));
+    } else {
+      const pole = new THREE.Mesh(boxGeo(0.24, 6.4, 0.24), trimMat);
+      pole.position.set(lx, 3.2, lz); worldGroup.add(pole);
+    }
   }
 
   const s0 = activeTrack.samples[0];
-  const stand = new THREE.Group();
-  stand.position.set(s0.x + s0.nx * (activeTrack.halfWidth + 13), 0, s0.z + s0.nz * (activeTrack.halfWidth + 13));
-  stand.rotation.y = Math.atan2(-s0.tx, -s0.tz);
-  for (let tier = 0; tier < 4; tier++) {
-    const row = new THREE.Mesh(boxGeo(3.2, 1.2, 34), bldgMat);
-    row.position.set(tier * 2.4, 0.6 + tier * 1.1, 0);
-    row.castShadow = true; stand.add(row);
+  if (props) {
+    worldGroup.add(props.makeGrandstand(
+      s0.x + s0.nx * (activeTrack.halfWidth + 13),
+      s0.z + s0.nz * (activeTrack.halfWidth + 13),
+      Math.atan2(-s0.tx, -s0.tz)
+    ));
   }
-  const roof = new THREE.Mesh(boxGeo(11, 0.5, 36), trimMat);
-  roof.position.set(4.5, 6.6, 0); stand.add(roof);
-  worldGroup.add(stand);
 
   for (let i = 0; i < 65; i++) {
     const ang = (i / 65) * Math.PI * 2;
@@ -2687,23 +2685,14 @@ function buildOpenWorld(worldIndex) {
     const check = window.RaceTracks.getTrackSample(activeTrack, px, pz);
     if (check.distFromCenter < activeTrack.halfWidth + 18) continue;
 
-    if (w.id === "canyon") {
-      const mh = 18 + (i % 4) * 12;
-      const mw = 20 + (i % 3) * 10;
-      const mesa = new THREE.Mesh(boxGeo(mw, mh, mw * 0.85), mesaMat);
-      mesa.position.set(px, mh * 0.5 - 0.5, pz);
-      mesa.castShadow = true; worldGroup.add(mesa);
-    } else if (w.id === "beach" && i % 3 === 0) {
-      const trunk = new THREE.Mesh(cylGeo(0.28, 0.42, 8.5, 7), trunkMat);
-      trunk.position.set(px, 4.2, pz); worldGroup.add(trunk);
-      const crown = new THREE.Mesh(boxGeo(4.8, 0.4, 4.8), leafMat);
-      crown.position.set(px, 8.5, pz); worldGroup.add(crown);
-    } else {
-      const bh = 22 + (i % 5) * 12;
-      const bw = 18 + (i % 3) * 6;
-      const b = new THREE.Mesh(boxGeo(bw, bh, bw), bldgMat);
-      b.position.set(px, bh * 0.5, pz);
-      b.castShadow = true; worldGroup.add(b);
+    if (w.id === "canyon" && props) {
+      worldGroup.add(props.makeCanyonMesa(px, pz, 22 + (i % 3) * 10, 18 + (i % 4) * 12, i));
+    } else if (w.id === "beach" && i % 3 === 0 && props) {
+      worldGroup.add(props.makePalmTree(px, pz, i));
+    } else if (w.id === "dockyard" && i % 2 === 0 && props) {
+      worldGroup.add(props.makeDockyardStructure(px, pz, i));
+    } else if (props) {
+      worldGroup.add(props.makeDetailedBuilding(px, pz, 18 + (i % 3) * 6, 22 + (i % 5) * 12, i));
     }
   }
 

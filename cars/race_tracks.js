@@ -261,21 +261,34 @@
       }
     });
 
-    // 4. Start/Finish Checkered Gantry + Starting Grid Boxes
+    // 4. Start/Finish Checkered Truss Gantry + 5 FIA Starting Lights
     const s0 = track.samples[0];
     const gantry = new THREE.Group();
     gantry.position.set(s0.x, 0, s0.z);
     gantry.rotation.y = Math.atan2(-s0.tx, -s0.tz);
 
-    [-track.halfWidth - 1.2, track.halfWidth + 1.2].forEach(px => {
-      const col = new THREE.Mesh(boxGeo(0.9, 7.6, 0.9), trimMat);
-      col.position.set(px, 3.8, 0);
-      col.castShadow = true;
-      gantry.add(col);
+    [-track.halfWidth - 1.4, track.halfWidth + 1.4].forEach(px => {
+      const baseFoot = new THREE.Mesh(boxGeo(1.6, 0.7, 1.8), trimMat);
+      baseFoot.position.set(px, 0.35, 0); gantry.add(baseFoot);
+      [-0.45, 0.45].forEach(pz => {
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.28, 7.6, 8), chromeMat);
+        col.position.set(px, 3.8, pz); col.castShadow = true; gantry.add(col);
+      });
+      const brace = new THREE.Mesh(boxGeo(0.25, 0.25, 1.2), trimMat);
+      brace.position.set(px, 4.2, 0); gantry.add(brace);
     });
-    const beam = new THREE.Mesh(boxGeo(track.roadWidth + 3.2, 1.35, 1.1), trimMat);
-    beam.position.set(0, 7.3, 0);
-    gantry.add(beam);
+    const beam = new THREE.Mesh(boxGeo(track.roadWidth + 3.8, 1.45, 1.2), trimMat);
+    beam.position.set(0, 7.45, 0); gantry.add(beam);
+
+    // 5 FIA Starting Light Pods on gantry
+    const startLightMat = new THREE.MeshBasicMaterial({ color: 0xff2b2b });
+    for (let li = -2; li <= 2; li++) {
+      const pod = new THREE.Mesh(boxGeo(0.65, 0.65, 0.3), trimMat);
+      pod.position.set(li * 1.1, 6.45, 0.5); gantry.add(pod);
+      const lens = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.12, 12), startLightMat);
+      lens.rotation.x = Math.PI / 2;
+      lens.position.set(li * 1.1, 6.45, 0.65); gantry.add(lens);
+    }
 
     // Checkered banner & tarmac start line
     const checkTex = (() => {
@@ -299,16 +312,25 @@
     gantry.add(finishLine);
 
     const banner = new THREE.Mesh(
-      new THREE.PlaneGeometry(track.roadWidth + 1.2, 1.1),
+      new THREE.PlaneGeometry(track.roadWidth + 1.4, 1.15),
       new THREE.MeshBasicMaterial({ map: checkTex, side: THREE.DoubleSide })
     );
-    banner.position.set(0, 7.3, 0.58);
+    banner.position.set(0, 7.45, 0.63);
     gantry.add(banner);
     worldGroup.add(gantry);
 
-    // 5. Glowing Neon Boost Pads & Jump Ramps (Asphalt signature!)
+    // 5. Recessed 3D Chevron Boost Pads & Steel-Truss Jump Ramps
     const boostMat = new THREE.MeshBasicMaterial({ color: 0x00f0ff, side: THREE.DoubleSide });
-    const rampMat = new THREE.MeshStandardMaterial({ color: 0xff9f1c, roughness: 0.45, metalness: 0.35 });
+    const chevronGeo = (() => {
+      const s = new THREE.Shape();
+      s.moveTo(-1.3, -0.6); s.lineTo(0, 0.65); s.lineTo(1.3, -0.6);
+      s.lineTo(0.85, -0.95); s.lineTo(0, -0.05); s.lineTo(-0.85, -0.95);
+      s.closePath();
+      const g = new THREE.ShapeGeometry(s);
+      g.rotateX(-Math.PI / 2);
+      return g;
+    })();
+    const rampMat = new THREE.MeshStandardMaterial({ color: 0xff9f1c, roughness: 0.42, metalness: 0.4 });
     const rampStripeMat = new THREE.MeshBasicMaterial({ color: 0xfff3b0 });
 
     const padIndices = [32, 92, 152, 212];
@@ -317,12 +339,19 @@
       const lat = (idx % 2 === 0 ? -4.2 : 4.2);
       const px = s.x + s.nx * lat;
       const pz = s.z + s.nz * lat;
-      const pad = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 7.5), boostMat);
-      pad.rotation.x = -Math.PI / 2;
-      pad.rotation.z = -Math.atan2(s.tx, s.tz);
-      pad.position.set(px, 0.095, pz);
-      worldGroup.add(pad);
-      track.boostPads.push({ x: px, z: pz, r: 3.6 });
+      const pg = new THREE.Group();
+      pg.position.set(px, 0.09, pz);
+      pg.rotation.y = Math.atan2(-s.tx, -s.tz);
+      const base = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 7.8), trimMat);
+      base.rotation.x = -Math.PI / 2;
+      pg.add(base);
+      [-2.1, 0, 2.1].forEach(cz => {
+        const ch = new THREE.Mesh(chevronGeo, boostMat);
+        ch.position.set(0, 0.02, cz);
+        pg.add(ch);
+      });
+      worldGroup.add(pg);
+      track.boostPads.push({ x: px, z: pz, r: 3.8 });
     });
 
     const rampIndices = [64, 184];
@@ -334,21 +363,30 @@
       const rg = new THREE.Group();
       rg.position.set(rx, 0, rz);
       rg.rotation.y = Math.atan2(-s.tx, -s.tz);
-      const deck = new THREE.Mesh(boxGeo(4.6, 0.25, 8.5), rampMat);
-      deck.position.set(0, 0.72, 0);
-      deck.rotation.x = 0.19;
-      rg.add(deck);
-      const stripe = new THREE.Mesh(boxGeo(4.7, 0.06, 1.0), rampStripeMat);
-      stripe.position.set(0, 1.48, -3.4);
-      rg.add(stripe);
+      const deck = new THREE.Mesh(boxGeo(4.6, 0.24, 8.6), rampMat);
+      deck.position.set(0, 0.72, 0); deck.rotation.x = 0.19; deck.castShadow = true; rg.add(deck);
+      // Side truss rails & rear support struts
+      [-2.25, 2.25].forEach(sx => {
+        const rail = new THREE.Mesh(boxGeo(0.22, 0.42, 8.6), trimMat);
+        rail.position.set(sx, 0.88, 0); rail.rotation.x = 0.19; rg.add(rail);
+        const strut = new THREE.Mesh(boxGeo(0.26, 1.45, 0.35), chromeMat);
+        strut.position.set(sx, 0.72, -3.6); rg.add(strut);
+      });
+      [-2.8, -0.8, 1.4].forEach(sz => {
+        const stripe = new THREE.Mesh(boxGeo(3.6, 0.05, 0.65), rampStripeMat);
+        stripe.position.set(0, 0.86 - sz * 0.19, sz); stripe.rotation.x = 0.19; rg.add(stripe);
+      });
       worldGroup.add(rg);
       track.ramps.push({ x: rx, z: rz, tx: s.tx, tz: s.tz, r: 4.5 });
     });
 
-    // 6. Floating Spinning Nitro Pickups (Blue = +25% nitro, Gold = +55% nitro)
-    const blueNitroMat = new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x0088cc, emissiveIntensity: 0.7, roughness: 0.2, metalness: 0.6 });
-    const goldNitroMat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xd97706, emissiveIntensity: 0.7, roughness: 0.2, metalness: 0.7 });
-    const bottleGeo = new THREE.CylinderGeometry(0.42, 0.42, 1.35, 10);
+    // 6. Detailed 3D NOS Nitro Bottles (Body + Dome Shoulder + Chrome Valve + Halo Ring)
+    const blueNitroMat = new THREE.MeshStandardMaterial({ color: 0x00e5ff, emissive: 0x0088cc, emissiveIntensity: 0.75, roughness: 0.18, metalness: 0.68 });
+    const goldNitroMat = new THREE.MeshStandardMaterial({ color: 0xffd166, emissive: 0xd97706, emissiveIntensity: 0.75, roughness: 0.18, metalness: 0.72 });
+    const bottleCyl = new THREE.CylinderGeometry(0.38, 0.38, 1.05, 14);
+    const bottleDome = new THREE.SphereGeometry(0.38, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2);
+    const bottleNeck = new THREE.CylinderGeometry(0.11, 0.15, 0.28, 10);
+    const haloGeo = new THREE.TorusGeometry(0.68, 0.055, 8, 20);
 
     for (let i = 18; i < track.N - 12; i += 24) {
       const s = track.samples[i];
@@ -356,26 +394,36 @@
       const lat = ((i / 24) % 3 - 1) * 4.8;
       const bx = s.x + s.nx * lat;
       const bz = s.z + s.nz * lat;
-      const mesh = new THREE.Mesh(bottleGeo, isGold ? goldNitroMat : blueNitroMat);
-      mesh.position.set(bx, 1.15, bz);
-      mesh.rotation.z = 0.28;
-      worldGroup.add(mesh);
-      track.pickups.push({ x: bx, z: bz, mesh, amount: isGold ? 55 : 28, cooldown: 0 });
+      const nMat = isGold ? goldNitroMat : blueNitroMat;
+
+      const bg = new THREE.Group();
+      bg.position.set(bx, 1.15, bz);
+      bg.rotation.z = 0.26;
+      const body = new THREE.Mesh(bottleCyl, nMat); bg.add(body);
+      const dome = new THREE.Mesh(bottleDome, nMat); dome.position.y = 0.52; bg.add(dome);
+      const neck = new THREE.Mesh(bottleNeck, chromeMat); neck.position.y = 0.96; bg.add(neck);
+      const ring = new THREE.Mesh(haloGeo, nMat); ring.rotation.x = Math.PI / 2; ring.position.y = -0.3; bg.add(ring);
+
+      worldGroup.add(bg);
+      track.pickups.push({ x: bx, z: bz, mesh: bg, amount: isGold ? 55 : 28, cooldown: 0 });
     }
 
-    // 7. Neon Checkpoint Arches every ~65 samples
+    // 7. Angled Truss Checkpoint Arches every ~65 samples
     const archMat = new THREE.MeshBasicMaterial({ color: w.id === 'neon' ? 0x2cf2ff : 0xffaa3b });
     [65, 130, 195].forEach(ai => {
       const s = track.samples[ai % track.N];
       const ag = new THREE.Group();
       ag.position.set(s.x, 0, s.z);
       ag.rotation.y = Math.atan2(-s.tx, -s.tz);
-      [-track.halfWidth - 0.8, track.halfWidth + 0.8].forEach(px => {
-        const p = new THREE.Mesh(boxGeo(0.45, 6.2, 0.45), trimMat);
+      [-1, 1].forEach(side => {
+        const px = side * (track.halfWidth + 1.0);
+        const p = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.34, 6.2, 8), trimMat);
         p.position.set(px, 3.1, 0); ag.add(p);
+        const strut = new THREE.Mesh(boxGeo(0.22, 2.2, 0.22), chromeMat);
+        strut.position.set(px - side * 0.7, 5.4, 0); strut.rotation.z = side * 0.7; ag.add(strut);
       });
-      const topBar = new THREE.Mesh(boxGeo(track.roadWidth + 2.0, 0.38, 0.45), archMat);
-      topBar.position.set(0, 6.2, 0); ag.add(topBar);
+      const topBar = new THREE.Mesh(boxGeo(track.roadWidth + 2.4, 0.42, 0.52), archMat);
+      topBar.position.set(0, 6.25, 0); ag.add(topBar);
       worldGroup.add(ag);
     });
 
