@@ -34,6 +34,7 @@
 
     const trunkMat = new THREE.MeshStandardMaterial({ color: 0x70482b, roughness: 0.92 });
     const frondMat = new THREE.MeshStandardMaterial({ color: 0x2a7c45, roughness: 0.72, side: THREE.DoubleSide });
+    if (window.CineFX) window.CineFX.sss(frondMat, 0x8fd45a);
     const coconutMat = new THREE.MeshStandardMaterial({ color: 0x4a2e16, roughness: 0.85 });
     const mesaBaseMat = new THREE.MeshStandardMaterial({ color: 0x8d3d24, roughness: 0.94 });
     const mesaMidMat = new THREE.MeshStandardMaterial({ color: 0xa84d2e, roughness: 0.90 });

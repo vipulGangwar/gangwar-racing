@@ -666,6 +666,7 @@
 <script src="cars/player_fleet.js"></script>
 <script src="cars/traffic_fleet.js"></script>
 <script src="cars/race_tracks.js"></script>
+<script src="cars/cinematic_fx.js"></script>
 <script src="cars/world_props3d.js"></script>
 <script>
 (() => {
@@ -1481,6 +1482,7 @@ sunLight.shadow.camera.right = shadowSpan;
 sunLight.shadow.camera.top = shadowSpan;
 sunLight.shadow.camera.bottom = -shadowSpan;
 sunLight.shadow.bias = -0.0005;
+sunLight.shadow.normalBias = 0.04; // less acne, cleaner soft edges
 scene.add(sunLight);
 scene.add(sunLight.target);
 
@@ -1509,7 +1511,16 @@ function rebuildHDRI(topHex, midHex, botHex, sunHex, force = false) {
   sg.addColorStop(1, 'rgba(255,200,140,0)');
   hctx.fillStyle = sg; hctx.fillRect(0, 0, 256, 128);
 
-  const equirect = new THREE.CanvasTexture(hc);
+  const src = hctx.getImageData(0, 0, 256, 128).data;
+  const hdr = new Float32Array(256 * 128 * 4);
+  for (let y = 0; y < 128; y++) for (let x = 0; x < 256; x++) {
+    const i = (y * 256 + x) * 4, o = ((127 - y) * 256 + x) * 4;
+    const boost = 1 + 14 * Math.exp(-((x - 180) ** 2 + (y - 48) ** 2) / 50);
+    for (let c = 0; c < 3; c++) hdr[o + c] = src[i + c] / 255 * boost;
+    hdr[o + 3] = 1;
+  }
+  const equirect = new THREE.DataTexture(hdr, 256, 128, THREE.RGBAFormat, THREE.FloatType);
+  equirect.magFilter = equirect.minFilter = THREE.LinearFilter;
   equirect.mapping = THREE.EquirectangularReflectionMapping;
   const rt = pmremGenerator.fromEquirectangular(equirect);
   equirect.dispose();
@@ -2548,7 +2559,8 @@ function addPalm(parent, x, z, lean = 0.14) {
   const tr = new THREE.Mesh(cylGeo(0.18, 0.34, 9.2, 6), new THREE.MeshStandardMaterial({ color: 0x6b4735, roughness: 0.9 }));
   tr.position.y = 4.6; tr.rotation.z = lean; tr.castShadow = true; g.add(tr);
   // Subtle backlit subsurface scattering glow for sunlit palm fronds
-  const lm = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, emissive: 0x284d1a, emissiveIntensity: 0.42, roughness: 0.62 });
+  const lm = new THREE.MeshStandardMaterial({ color: 0x2d6a4f, emissive: 0x284d1a, emissiveIntensity: 0.2, roughness: 0.62 });
+  CineFX.sss(lm, 0x9be15d);
   const cr = new THREE.Group(); cr.position.set(-lean * 4.2, 8.9, 0);
   for (let i = 0; i < 5; i++) {
     const a = (i / 5) * Math.PI * 2;
@@ -2682,7 +2694,7 @@ function buildOpenWorld(worldIndex) {
   const bldgTex = w.id === 'neon' ? buildingTexNeon : buildingTexDay;
   const bldgNorm = getBuildingNormalMap();
   const bldgMat = new THREE.MeshStandardMaterial({
-    map: bldgTex, normalMap: bldgNorm, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.72, metalness: 0.12
+    map: bldgTex, normalMap: bldgNorm, normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.9, metalness: 0.12, roughnessMap: CineFX.noiseTex()
   });
   const lampBulbMat = new THREE.MeshBasicMaterial({ color: w.id === "neon" ? 0x2cf2ff : 0xffe49e });
   streetLampBulbMats.push(lampBulbMat);
@@ -4441,8 +4453,9 @@ function animate(ts) {
     updateFX(rawDt * (gameMode === 'crash' ? Math.max(0.35, timeScale) : 1));
   }
 
-  renderer.render(scene, camera);
+  cineFX.render(qCfg.level, Math.max(weatherIntensity, activeWorldDef.id === 'neon' ? 0.35 : 0), playerCar.root, sunOrb);
 }
+const cineFX = CineFX.create(renderer, scene, camera);
 requestAnimationFrame(animate);
 })();
 </script>
