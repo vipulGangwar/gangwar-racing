@@ -1,0 +1,12 @@
+{
+  "name": "gangwar-racing",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sunset Coupe '74 — 3D Retro Driving & Crash Junctions",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
