@@ -1,0 +1,667 @@
+{
+  "version": 1,
+  "hero_cars": [
+    {
+      "id": "coupe74",
+      "name": "Sunset Coupe '74",
+      "era": "1974",
+      "category": "hero",
+      "archetype": "sports",
+      "desc": "Balanced 1974 fastback muscle coupe with ducktail spoiler and twin racing stripes.",
+      "mass": 1.0,
+      "topSpeedMult": 1.0,
+      "accelMult": 1.0,
+      "gripMult": 1.0,
+      "driftMult": 1.0,
+      "offroadMult": 1.0,
+      "defaultBodyHex": "#d93829",
+      "defaultStripeHex": "#fff3d6",
+      "dimensions": {
+        "length": 4.96,
+        "width": 2.08,
+        "height": 1.44,
+        "ground_clearance": 0.28,
+        "wheelbase": 2.96,
+        "front_overhang": 0.96,
+        "rear_overhang": 1.04,
+        "track_avg": 2.04,
+        "wheel_diameter_avg": 0.76
+      },
+      "wheels": {
+        "front_radius": 0.37,
+        "front_width": 0.26,
+        "rear_radius": 0.39,
+        "rear_width": 0.31,
+        "front_z": -1.52,
+        "rear_z": 1.44,
+        "front_track_half": 1.01,
+        "rear_track_half": 1.03
+      },
+      "validation": {
+        "passed": true,
+        "metrics": {
+          "wheel_to_body_ratio": 0.528,
+          "wheelbase_to_length_ratio": 0.597,
+          "track_to_width_stance": 0.981,
+          "overhang_balance_delta": 0.016
+        },
+        "errors": []
+      }
+    },
+    {
+      "id": "wedge82",
+      "name": "Apex Wedge '82",
+      "era": "1982",
+      "category": "hero",
+      "archetype": "supercar",
+      "desc": "Low-slung 1980s Italian wedge supercar with pop-up pods, rear louvers, GT wing & quad pipes.",
+      "mass": 0.92,
+      "topSpeedMult": 1.14,
+      "accelMult": 1.1,
+      "gripMult": 1.12,
+      "driftMult": 0.94,
+      "offroadMult": 0.82,
+      "defaultBodyHex": "#f4b41a",
+      "defaultStripeHex": "#17191f",
+      "dimensions": {
+        "length": 4.68,
+        "width": 2.1,
+        "height": 1.18,
+        "ground_clearance": 0.18,
+        "wheelbase": 2.74,
+        "front_overhang": 0.96,
+        "rear_overhang": 0.98,
+        "track_avg": 2.06,
+        "wheel_diameter_avg": 0.75
+      },
+      "wheels": {
+        "front_radius": 0.36,
+        "front_width": 0.27,
+        "rear_radius": 0.39,
+        "rear_width": 0.34,
+        "front_z": -1.38,
+        "rear_z": 1.36,
+        "front_track_half": 1.01,
+        "rear_track_half": 1.05
+      },
+      "validation": {
+        "passed": true,
+        "metrics": {
+          "wheel_to_body_ratio": 0.636,
+          "wheelbase_to_length_ratio": 0.585,
+          "track_to_width_stance": 0.981,
+          "overhang_balance_delta": 0.004
+        },
+        "errors": []
+      }
+    },
+    {
+      "id": "rally78",
+      "name": "Baja Interceptor '78",
+      "era": "1978",
+      "category": "hero",
+      "archetype": "rally",
+      "desc": "Lifted wide-body 1978 rally coupe with bullbar, roof light pod, skid plate & knobby tires.",
+      "mass": 1.08,
+      "topSpeedMult": 0.97,
+      "accelMult": 1.06,
+      "gripMult": 1.05,
+      "driftMult": 1.16,
+      "offroadMult": 1.28,
+      "defaultBodyHex": "#1e6fb8",
+      "defaultStripeHex": "#ffcf33",
+      "dimensions": {
+        "length": 4.64,
+        "width": 2.08,
+        "height": 1.56,
+        "ground_clearance": 0.38,
+        "wheelbase": 2.78,
+        "front_overhang": 0.92,
+        "rear_overhang": 0.94,
+        "track_avg": 2.06,
+        "wheel_diameter_avg": 0.82
+      },
+      "wheels": {
+        "front_radius": 0.41,
+        "front_width": 0.3,
+        "rear_radius": 0.41,
+        "rear_width": 0.32,
+        "front_z": -1.4,
+        "rear_z": 1.38,
+        "front_track_half": 1.03,
+        "rear_track_half": 1.03
+      },
+      "validation": {
+        "passed": true,
+        "metrics": {
+          "wheel_to_body_ratio": 0.526,
+          "wheelbase_to_length_ratio": 0.599,
+          "track_to_width_stance": 0.99,
+          "overhang_balance_delta": 0.004
+        },
+        "errors": []
+      }
+    },
+    {
+      "id": "interceptor71",
+      "name": "V8 Pursuit '71",
+      "era": "1971",
+      "category": "hero",
+      "archetype": "muscle",
+      "desc": "Heavy menacing muscle interceptor with chrome supercharger blower, pushbar & wide drag slicks.",
+      "mass": 1.24,
+      "topSpeedMult": 1.08,
+      "accelMult": 1.14,
+      "gripMult": 0.94,
+      "driftMult": 1.12,
+      "offroadMult": 0.95,
+      "defaultBodyHex": "#1c1f26",
+      "defaultStripeHex": "#d63031",
+      "dimensions": {
+        "length": 5.12,
+        "width": 2.08,
+        "height": 1.42,
+        "ground_clearance": 0.25,
+        "wheelbase": 3.04,
+        "front_overhang": 1.0,
+        "rear_overhang": 1.08,
+        "track_avg": 2.05,
+        "wheel_diameter_avg": 0.78
+      },
+      "wheels": {
+        "front_radius": 0.37,
+        "front_width": 0.26,
+        "rear_radius": 0.41,
+        "rear_width": 0.36,
+        "front_z": -1.56,
+        "rear_z": 1.48,
+        "front_track_half": 1.01,
+        "rear_track_half": 1.04
+      },
+      "validation": {
+        "passed": true,
+        "metrics": {
+          "wheel_to_body_ratio": 0.549,
+          "wheelbase_to_length_ratio": 0.594,
+          "track_to_width_stance": 0.986,
+          "overhang_balance_delta": 0.016
+        },
+        "errors": []
+      }
+    }
+  ],
+  "traffic_cars": [
+    {
+      "id": "sports",
+      "name": "80s Wedge Sports",
+      "era": "1984",
+      "category": "traffic",
+      "archetype": "sports",
+      "desc": "Sleek 80s low-slung sports coupe for fast highway lane traffic.",
+      "mass": 0.95,
+      "topSpeedMult": 1.05,
+      "accelMult": 1.02,
+      "gripMult": 1.04,
+      "driftMult": 1.0,
+      "offroadMult": 0.85,
+      "defaultBodyHex": "#e63946",
+      "defaultStripeHex": "#1d1e22",
+      "dimensions": {
+        "length": 4.46,
+        "width": 1.92,
+        "height": 1.26,
+        "ground_clearance": 0.22,
+        "wheelbase": 2.68,
+        "front_overhang": 0.89,
+        "rear_overhang": 0.89,
+        "track_avg": 1.88,
+        "wheel_diameter_avg": 0.7
+      },
+      "wheels": {
+        "front_radius": 0.35,
+        "front_width": 0.25,
+        "rear_radius": 0.35,
+        "rear_width": 0.27,
+        "front_z": -1.34,
+        "rear_z": 1.34,
+        "front_track_half": 0.94,
+        "rear_track_half": 0.94
+      },
+      "validation": {
+        "passed": true,
+        "metrics": {
+          "wheel_to_body_ratio": 0.556,
+          "wheelbase_to_length_ratio": 0.601,
+          "track_to_width_stance": 0.979,
+          "overhang_balance_delta": 0.0
+        },
+        "errors": []
+      }
+    },
+    {
+      "id": "suv",
+      "name": "Classic 4x4 SUV",
+      "era": "1986",
+      "category": "traffic",
+      "archetype": "suv",
+      "desc": "Boxy 4x4 utility vehicle with roof rack and rear-mounted spare tire.",
+      "mass": 1.55,
+      "topSpeedMult": 0.88,
+      "accelMult": 0.85,
+      "gripMult": 0.95,
+      "driftMult": 0.82,
+      "offroadMult": 1.22,
+      "defaultBodyHex": "#3b6e52",
+      "defaultStripeHex": "#d8cfc0",
+      "dimensions": {
+        "length": 4.78,
+        "width": 2.04,
+        "height": 1.88,
+        "ground_clearance": 0.36,
+        "wheelbase": 2.88,
+        "front_overhang": 0.93,
+        "rear_overhang": 0.97,
+        "track_avg": 2.0,
+        "wheel_diameter_avg": 0.82
+      },
+      "wheels": {
+        "front_radius": 0.41,
+        "front_width": 0.28,
+        "rear_radius": 0.41,
+        "rear_width": 0.28,
+        "front_z": -1.46,
+        "rear_z": 1.42,
+        "front_track_half": 1.0,
+        "rear_track_half": 1.0
+      },
+      "validation": {
+        "passed": true,
+        "metrics": {
+          "wheel_to_body_ratio": 0.436,
+          "wheelbase_to_length_ratio": 0.603,
+          "track_to_width_stance": 0.98,
+          "overhang_balance_delta": 0.008
+        },
+        "errors": []
+      }
+    },
+    {
+      "id": "police",
+      "name": "Highway Patrol Cruiser",
+      "era": "1979",
+      "category": "traffic",
+      "archetype": "sedan",
+      "desc": "Retro 70s/80s highway patrol cruiser with pushbar, two-tone doors & red/blue lightbar.",
+      "mass": 1.25,
+      "topSpeedMult": 1.04,
+      "accelMult": 1.02,
+      "gripMult": 1.0,
+      "driftMult": 1.02,
+      "offroadMult": 0.92,
+      "defaultBodyHex": "#16181e",
+      "defaultStripeHex": "#f4f5f7",
+      "dimensions": {
+        "length": 4.92,
+        "width": 1.98,
+        "height": 1.44,
+        "ground_clearance": 0.26,
+        "wheelbase": 2.88,
+        "front_overhang": 1.02,
+        "rear_overhang": 1.02,
+        "track_avg": 1.94,
+        "wheel_diameter_avg": 0.72
+      },
+      "wheels": {
+        "front_radius": 0.36,
+        "front_width": 0.26,
+        "rear_radius": 0.36,
+        "rear_width": 0.26,
+        "front_z": -1.44,
+        "rear_z": 1.44,
+        "front_track_half": 0.97,
+        "rear_track_half": 0.97
+      },
+      "validation": {
+        "passed": true,
+        "metrics": {
+          "wheel_to_body_ratio": 0.5,
+          "wheelbase_to_length_ratio": 0.585,
+          "track_to_width_stance": 0.98,
+          "overhang_balance_delta": 0.0
+        },
+        "errors": []
+      }
+    }
+  ],
+  "vehicles": {
+    "coupe74": {
+      "id": "coupe74",
+      "name": "Sunset Coupe '74",
+      "era": "1974",
+      "category": "hero",
+      "archetype": "sports",
+      "desc": "Balanced 1974 fastback muscle coupe with ducktail spoiler and twin racing stripes.",
+      "mass": 1.0,
+      "topSpeedMult": 1.0,
+      "accelMult": 1.0,
+      "gripMult": 1.0,
+      "driftMult": 1.0,
+      "offroadMult": 1.0,
+      "defaultBodyHex": "#d93829",
+      "defaultStripeHex": "#fff3d6",
+      "dimensions": {
+        "length": 4.96,
+        "width": 2.08,
+        "height": 1.44,
+        "ground_clearance": 0.28,
+        "wheelbase": 2.96,
+        "front_overhang": 0.96,
+        "rear_overhang": 1.04,
+        "track_avg": 2.04,
+        "wheel_diameter_avg": 0.76
+      },
+      "wheels": {
+        "front_radius": 0.37,
+        "front_width": 0.26,
+        "rear_radius": 0.39,
+        "rear_width": 0.31,
+        "front_z": -1.52,
+        "rear_z": 1.44,
+        "front_track_half": 1.01,
+        "rear_track_half": 1.03
+      },
+      "validation": {
+        "passed": true,
+        "metrics": {
+          "wheel_to_body_ratio": 0.528,
+          "wheelbase_to_length_ratio": 0.597,
+          "track_to_width_stance": 0.981,
+          "overhang_balance_delta": 0.016
+        },
+        "errors": []
+      }
+    },
+    "wedge82": {
+      "id": "wedge82",
+      "name": "Apex Wedge '82",
+      "era": "1982",
+      "category": "hero",
+      "archetype": "supercar",
+      "desc": "Low-slung 1980s Italian wedge supercar with pop-up pods, rear louvers, GT wing & quad pipes.",
+      "mass": 0.92,
+      "topSpeedMult": 1.14,
+      "accelMult": 1.1,
+      "gripMult": 1.12,
+      "driftMult": 0.94,
+      "offroadMult": 0.82,
+      "defaultBodyHex": "#f4b41a",
+      "defaultStripeHex": "#17191f",
+      "dimensions": {
+        "length": 4.68,
+        "width": 2.1,
+        "height": 1.18,
+        "ground_clearance": 0.18,
+        "wheelbase": 2.74,
+        "front_overhang": 0.96,
+        "rear_overhang": 0.98,
+        "track_avg": 2.06,
+        "wheel_diameter_avg": 0.75
+      },
+      "wheels": {
+        "front_radius": 0.36,
+        "front_width": 0.27,
+        "rear_radius": 0.39,
+        "rear_width": 0.34,
+        "front_z": -1.38,
+        "rear_z": 1.36,
+        "front_track_half": 1.01,
+        "rear_track_half": 1.05
+      },
+      "validation": {
+        "passed": true,
+        "metrics": {
+          "wheel_to_body_ratio": 0.636,
+          "wheelbase_to_length_ratio": 0.585,
+          "track_to_width_stance": 0.981,
+          "overhang_balance_delta": 0.004
+        },
+        "errors": []
+      }
+    },
+    "rally78": {
+      "id": "rally78",
+      "name": "Baja Interceptor '78",
+      "era": "1978",
+      "category": "hero",
+      "archetype": "rally",
+      "desc": "Lifted wide-body 1978 rally coupe with bullbar, roof light pod, skid plate & knobby tires.",
+      "mass": 1.08,
+      "topSpeedMult": 0.97,
+      "accelMult": 1.06,
+      "gripMult": 1.05,
+      "driftMult": 1.16,
+      "offroadMult": 1.28,
+      "defaultBodyHex": "#1e6fb8",
+      "defaultStripeHex": "#ffcf33",
+      "dimensions": {
+        "length": 4.64,
+        "width": 2.08,
+        "height": 1.56,
+        "ground_clearance": 0.38,
+        "wheelbase": 2.78,
+        "front_overhang": 0.92,
+        "rear_overhang": 0.94,
+        "track_avg": 2.06,
+        "wheel_diameter_avg": 0.82
+      },
+      "wheels": {
+        "front_radius": 0.41,
+        "front_width": 0.3,
+        "rear_radius": 0.41,
+        "rear_width": 0.32,
+        "front_z": -1.4,
+        "rear_z": 1.38,
+        "front_track_half": 1.03,
+        "rear_track_half": 1.03
+      },
+      "validation": {
+        "passed": true,
+        "metrics": {
+          "wheel_to_body_ratio": 0.526,
+          "wheelbase_to_length_ratio": 0.599,
+          "track_to_width_stance": 0.99,
+          "overhang_balance_delta": 0.004
+        },
+        "errors": []
+      }
+    },
+    "interceptor71": {
+      "id": "interceptor71",
+      "name": "V8 Pursuit '71",
+      "era": "1971",
+      "category": "hero",
+      "archetype": "muscle",
+      "desc": "Heavy menacing muscle interceptor with chrome supercharger blower, pushbar & wide drag slicks.",
+      "mass": 1.24,
+      "topSpeedMult": 1.08,
+      "accelMult": 1.14,
+      "gripMult": 0.94,
+      "driftMult": 1.12,
+      "offroadMult": 0.95,
+      "defaultBodyHex": "#1c1f26",
+      "defaultStripeHex": "#d63031",
+      "dimensions": {
+        "length": 5.12,
+        "width": 2.08,
+        "height": 1.42,
+        "ground_clearance": 0.25,
+        "wheelbase": 3.04,
+        "front_overhang": 1.0,
+        "rear_overhang": 1.08,
+        "track_avg": 2.05,
+        "wheel_diameter_avg": 0.78
+      },
+      "wheels": {
+        "front_radius": 0.37,
+        "front_width": 0.26,
+        "rear_radius": 0.41,
+        "rear_width": 0.36,
+        "front_z": -1.56,
+        "rear_z": 1.48,
+        "front_track_half": 1.01,
+        "rear_track_half": 1.04
+      },
+      "validation": {
+        "passed": true,
+        "metrics": {
+          "wheel_to_body_ratio": 0.549,
+          "wheelbase_to_length_ratio": 0.594,
+          "track_to_width_stance": 0.986,
+          "overhang_balance_delta": 0.016
+        },
+        "errors": []
+      }
+    },
+    "sports": {
+      "id": "sports",
+      "name": "80s Wedge Sports",
+      "era": "1984",
+      "category": "traffic",
+      "archetype": "sports",
+      "desc": "Sleek 80s low-slung sports coupe for fast highway lane traffic.",
+      "mass": 0.95,
+      "topSpeedMult": 1.05,
+      "accelMult": 1.02,
+      "gripMult": 1.04,
+      "driftMult": 1.0,
+      "offroadMult": 0.85,
+      "defaultBodyHex": "#e63946",
+      "defaultStripeHex": "#1d1e22",
+      "dimensions": {
+        "length": 4.46,
+        "width": 1.92,
+        "height": 1.26,
+        "ground_clearance": 0.22,
+        "wheelbase": 2.68,
+        "front_overhang": 0.89,
+        "rear_overhang": 0.89,
+        "track_avg": 1.88,
+        "wheel_diameter_avg": 0.7
+      },
+      "wheels": {
+        "front_radius": 0.35,
+        "front_width": 0.25,
+        "rear_radius": 0.35,
+        "rear_width": 0.27,
+        "front_z": -1.34,
+        "rear_z": 1.34,
+        "front_track_half": 0.94,
+        "rear_track_half": 0.94
+      },
+      "validation": {
+        "passed": true,
+        "metrics": {
+          "wheel_to_body_ratio": 0.556,
+          "wheelbase_to_length_ratio": 0.601,
+          "track_to_width_stance": 0.979,
+          "overhang_balance_delta": 0.0
+        },
+        "errors": []
+      }
+    },
+    "suv": {
+      "id": "suv",
+      "name": "Classic 4x4 SUV",
+      "era": "1986",
+      "category": "traffic",
+      "archetype": "suv",
+      "desc": "Boxy 4x4 utility vehicle with roof rack and rear-mounted spare tire.",
+      "mass": 1.55,
+      "topSpeedMult": 0.88,
+      "accelMult": 0.85,
+      "gripMult": 0.95,
+      "driftMult": 0.82,
+      "offroadMult": 1.22,
+      "defaultBodyHex": "#3b6e52",
+      "defaultStripeHex": "#d8cfc0",
+      "dimensions": {
+        "length": 4.78,
+        "width": 2.04,
+        "height": 1.88,
+        "ground_clearance": 0.36,
+        "wheelbase": 2.88,
+        "front_overhang": 0.93,
+        "rear_overhang": 0.97,
+        "track_avg": 2.0,
+        "wheel_diameter_avg": 0.82
+      },
+      "wheels": {
+        "front_radius": 0.41,
+        "front_width": 0.28,
+        "rear_radius": 0.41,
+        "rear_width": 0.28,
+        "front_z": -1.46,
+        "rear_z": 1.42,
+        "front_track_half": 1.0,
+        "rear_track_half": 1.0
+      },
+      "validation": {
+        "passed": true,
+        "metrics": {
+          "wheel_to_body_ratio": 0.436,
+          "wheelbase_to_length_ratio": 0.603,
+          "track_to_width_stance": 0.98,
+          "overhang_balance_delta": 0.008
+        },
+        "errors": []
+      }
+    },
+    "police": {
+      "id": "police",
+      "name": "Highway Patrol Cruiser",
+      "era": "1979",
+      "category": "traffic",
+      "archetype": "sedan",
+      "desc": "Retro 70s/80s highway patrol cruiser with pushbar, two-tone doors & red/blue lightbar.",
+      "mass": 1.25,
+      "topSpeedMult": 1.04,
+      "accelMult": 1.02,
+      "gripMult": 1.0,
+      "driftMult": 1.02,
+      "offroadMult": 0.92,
+      "defaultBodyHex": "#16181e",
+      "defaultStripeHex": "#f4f5f7",
+      "dimensions": {
+        "length": 4.92,
+        "width": 1.98,
+        "height": 1.44,
+        "ground_clearance": 0.26,
+        "wheelbase": 2.88,
+        "front_overhang": 1.02,
+        "rear_overhang": 1.02,
+        "track_avg": 1.94,
+        "wheel_diameter_avg": 0.72
+      },
+      "wheels": {
+        "front_radius": 0.36,
+        "front_width": 0.26,
+        "rear_radius": 0.36,
+        "rear_width": 0.26,
+        "front_z": -1.44,
+        "rear_z": 1.44,
+        "front_track_half": 0.97,
+        "rear_track_half": 0.97
+      },
+      "validation": {
+        "passed": true,
+        "metrics": {
+          "wheel_to_body_ratio": 0.5,
+          "wheelbase_to_length_ratio": 0.585,
+          "track_to_width_stance": 0.98,
+          "overhang_balance_delta": 0.0
+        },
+        "errors": []
+      }
+    }
+  }
+}

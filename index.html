@@ -530,11 +530,12 @@
 
 <!-- Garage & Stats Modal -->
 <div id="garage-screen" class="overlay hidden">
-  <div class="modal-card" style="max-width:740px;">
+  <div class="modal-card" style="max-width:780px;">
     <div class="modal-header">
       <div class="modal-title">Garage &amp; Telemetry Stats</div>
       <div class="tab-bar">
-        <button class="tab-btn active" id="tab-gar-paint">Paint &amp; Liveries</button>
+        <button class="tab-btn active" id="tab-gar-cars">Cars (4)</button>
+        <button class="tab-btn" id="tab-gar-paint">Paint &amp; Liveries</button>
         <button class="tab-btn" id="tab-gar-stats">Driving Stats</button>
       </div>
       <button class="btn btn-sm" id="btn-close-garage">Done</button>
@@ -650,6 +651,8 @@
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="cars/player_fleet.js"></script>
+<script src="cars/traffic_fleet.js"></script>
 <script>
 (() => {
 'use strict';
@@ -749,14 +752,14 @@ function loadStore() {
       const p = JSON.parse(raw);
       return {
         free: p.free || [], crash: p.crash || [], bestFree: p.bestFree || {}, bestCrash: p.bestCrash || {},
-        tag: p.tag || 'ACE', livery: p.livery || 'sunset_red',
+        tag: p.tag || 'ACE', livery: p.livery || 'sunset_red', selectedCar: p.selectedCar || 'coupe74',
         stats: Object.assign(defaultStats(), p.stats || {}),
         settings: Object.assign({ quality: 'auto', trafficDensity: 'normal', timeMode: 'golden', weatherMode: 'clear', showFps: true }, p.settings || {})
       };
     }
   } catch (e) {}
   return {
-    free: [], crash: [], bestFree: {}, bestCrash: {}, tag: 'ACE', livery: 'sunset_red',
+    free: [], crash: [], bestFree: {}, bestCrash: {}, tag: 'ACE', livery: 'sunset_red', selectedCar: 'coupe74',
     stats: defaultStats(),
     settings: { quality: 'auto', trafficDensity: 'normal', timeMode: 'golden', weatherMode: 'clear', showFps: true }
   };
@@ -765,6 +768,24 @@ function saveStore() {
   try { localStorage.setItem(LB_KEY, JSON.stringify(store)); } catch (e) {}
 }
 let store = loadStore();
+
+let HERO_CAR_SPECS = [
+  { id: 'coupe74', name: "Sunset Coupe '74", era: '1974 Fastback', desc: 'Balanced classic V8 muscle coupe with twin stripes and rear louvers.', mass: 1.52, topSpeedMult: 1.00, accelMult: 1.00, gripMult: 1.00, driftMult: 1.00, offroadMult: 1.00 },
+  { id: 'wedge82', name: "Apex Wedge '82", era: '1982 Exotic', desc: 'Low-slung Italian wedge supercar with high top speed and razor grip.', mass: 1.34, topSpeedMult: 1.14, accelMult: 1.10, gripMult: 1.16, driftMult: 0.96, offroadMult: 0.85 },
+  { id: 'rally78', name: "Baja Interceptor '78", era: '1978 Rally', desc: 'Lifted wide-body rally coupe with roof light pod and all-terrain grip.', mass: 1.62, topSpeedMult: 0.96, accelMult: 1.06, gripMult: 1.05, driftMult: 1.12, offroadMult: 1.28 },
+  { id: 'interceptor71', name: "V8 Pursuit '71", era: '1971 Muscle', desc: 'Supercharged V8 pursuit machine with pushbar and brutal crash mass.', mass: 1.85, topSpeedMult: 1.06, accelMult: 1.14, gripMult: 0.94, driftMult: 1.16, offroadMult: 0.95 }
+];
+let activeCarSpec = HERO_CAR_SPECS.find(c => c.id === store.selectedCar) || HERO_CAR_SPECS[0];
+
+fetch('cars/catalog.json').then(r => r.ok ? r.json() : null).then(cat => {
+  if (cat && Array.isArray(cat.hero_cars) && cat.hero_cars.length) {
+    const list = cat.hero_cars.map(item => typeof item === 'string' ? (cat.vehicles && cat.vehicles[item]) : item).filter(Boolean);
+    if (list.length) {
+      HERO_CAR_SPECS = list;
+      activeCarSpec = HERO_CAR_SPECS.find(c => c.id === store.selectedCar) || HERO_CAR_SPECS[0];
+    }
+  }
+}).catch(() => {});
 
 function isLiveryUnlocked(liv) {
   if (!liv.req) return true;
@@ -2132,6 +2153,13 @@ function buildRetroCoupe(bodyHex = 0xd93829, stripeHex = 0xfff3d6) {
 }
 
 function buildTrafficVehicle(kind = 'car', colorHex = 0x457b9d) {
+  if (window.TrafficFleet && window.TrafficFleet.builders && window.TrafficFleet.builders[kind]) {
+    try {
+      return window.TrafficFleet.build(kind, colorHex, THREE, { boxGeo, cylGeo, makeSideProfileMesh, makeDetailedWheel, getAOTexture });
+    } catch (err) {
+      console.warn('TrafficFleet build failed for', kind, err);
+    }
+  }
   const g = new THREE.Group();
   const mat = new THREE.MeshStandardMaterial({ color: colorHex, roughness: 0.28, metalness: 0.52, envMapIntensity: 1.25 });
   const trimMat = new THREE.MeshStandardMaterial({ color: 0x1e2026, roughness: 0.72, metalness: 0.25 });
@@ -2312,8 +2340,38 @@ function buildTrafficVehicle(kind = 'car', colorHex = 0x457b9d) {
   return { mesh: g, w, h, len, value, mass, kind, tailMat };
 }
 
-const playerCar = buildRetroCoupe();
+function buildPlayerVehicle(carId) {
+  const liv = LIVERIES.find(l => l.id === store.livery && isLiveryUnlocked(l)) || LIVERIES[0];
+  if (carId && carId !== 'coupe74' && window.CarFleet && window.CarFleet.builders && window.CarFleet.builders[carId]) {
+    try {
+      return window.CarFleet.build(carId, liv.body, liv.stripe, THREE, {
+        boxGeo, cylGeo, makeSideProfileMesh, makeDetailedWheel, getAOTexture
+      });
+    } catch (err) {
+      console.warn('CarFleet build failed for', carId, err);
+    }
+  }
+  return buildRetroCoupe();
+}
+let playerCar = buildPlayerVehicle(store.selectedCar);
 scene.add(playerCar.root);
+
+function switchPlayerCar(carId) {
+  const valid = HERO_CAR_SPECS.find(c => c.id === carId);
+  if (!valid) return;
+  const oldPos = playerCar.root.position.clone();
+  const oldRot = playerCar.root.rotation.clone();
+  scene.remove(playerCar.root);
+  store.selectedCar = valid.id;
+  activeCarSpec = valid;
+  saveStore();
+  playerCar = buildPlayerVehicle(valid.id);
+  playerCar.root.position.copy(oldPos);
+  playerCar.root.rotation.copy(oldRot);
+  scene.add(playerCar.root);
+  resetCarAppearanceAndDamage();
+  applyActiveLivery(activeWorldDef);
+}
 
 const aimArrowGroup = new THREE.Group();
 for (let i = 0; i < 4; i++) {
@@ -2945,7 +3003,7 @@ function buildOpenWorld(worldIndex) {
     const roadIdx = GRID_MIN + (i % (GRID_MAX - GRID_MIN + 1));
     const dir = (Math.floor(i / 2) % 2 === 0) ? 1 : -1;
     const laneOffset = dir * 4.8; // Right-hand driving
-    const kinds = ['car', 'car', 'pickup', 'van', 'bus', 'car', 'pickup'];
+    const kinds = ['car', 'car', 'pickup', 'sports', 'suv', 'van', 'police', 'bus', 'car', 'pickup'];
     const kind = kinds[i % kinds.length];
     const personality = personalities[i % personalities.length];
     const baseSpd = personality === 'aggressive' ? 18 + Math.random() * 6 : personality === 'cautious' ? 9 + Math.random() * 3 : 12 + Math.random() * 5;
@@ -3112,18 +3170,28 @@ function resetCarAppearanceAndDamage() {
     playerCar[k].visible = true;
     playerCar[k].rotation.set(0, 0, 0);
   });
-  playerCar.fBumper.position.set(0, 0.44, -2.48);
-  playerCar.rBumper.position.set(0, 0.45, 2.48);
-  playerCar.wing.position.set(0, 1.03, 2.30);
-  playerCar.wing.rotation.x = -0.36;
-  playerCar.hoodGroup.position.set(0, 0.945, -0.78);
-  playerCar.doorL.position.set(-1.02, 0.66, -0.82);
-  playerCar.doorR.position.set(1.02, 0.66, -0.82);
-  playerCar.mirrorL.position.set(-1.08, 0.99, -0.52);
-  playerCar.mirrorR.position.set(1.08, 0.99, -0.52);
+  const hm = playerCar.hingeMeta;
+  const setPartPose = (key, defPos, defRotX = 0) => {
+    const entry = hm && hm[key];
+    const pos = Array.isArray(entry) ? entry : (entry && entry.pos ? entry.pos : defPos);
+    playerCar[key].position.set(pos[0], pos[1], pos[2]);
+    if (entry && entry.rot) {
+      playerCar[key].rotation.set(entry.rot[0], entry.rot[1], entry.rot[2]);
+    } else if (key === 'wing') {
+      playerCar[key].rotation.x = hm && hm.wingRotX !== undefined ? hm.wingRotX : defRotX;
+    }
+  };
+  setPartPose('fBumper', [0, 0.44, -2.48]);
+  setPartPose('rBumper', [0, 0.45, 2.48]);
+  setPartPose('wing', [0, 1.03, 2.30], -0.36);
+  setPartPose('hoodGroup', [0, 0.945, -0.78]);
+  setPartPose('doorL', [-1.02, 0.66, -0.82]);
+  setPartPose('doorR', [1.02, 0.66, -0.82]);
+  setPartPose('mirrorL', [-1.08, 0.99, -0.52]);
+  setPartPose('mirrorR', [1.08, 0.99, -0.52]);
   playerCar.chassis.scale.set(1, 1, 1);
   playerCar.cabin.rotation.set(0, 0, 0);
-  playerCar.grille.position.set(0, 0.68, -2.44);
+  setPartPose('grille', [0, 0.68, -2.44]);
   playerCar.backfireL.visible = false; playerCar.backfireR.visible = false;
   playerCar.turnLMat.color.setHex(0x553308); playerCar.turnRMat.color.setHex(0x553308);
   playerCar.reverseMat.color.setHex(0x3a3d42);
@@ -3241,7 +3309,10 @@ window.addEventListener('keydown', e => {
   if (e.code === 'KeyT' && gameState === 'playing') cycleTimeOfDay();
   if (e.code === 'KeyY' && gameState === 'playing') cycleWeather();
   if (e.code === 'KeyC' && gameState === 'playing') cycleCamera();
-  if (e.code === 'KeyO' && gameState === 'playing') {
+  if (e.code === 'KeyO' && !e.repeat && gameState === 'playing') {
+    const nowMs = performance.now();
+    if (nowMs - (window._lastDoorToggleMs || 0) < 220) return;
+    window._lastDoorToggleMs = nowMs;
     const mphCheck = Math.abs(carForwardSpeed) * 2.24;
     if (!doorsOpen && mphCheck > 15) {
       showToast('SLOW DOWN TO OPEN DOORS');
@@ -3344,32 +3415,37 @@ function drawMinimap() {
 }
 
 function startFreeDrive(idx = currentWorldIdx) {
-  AudioSys.init(); gameMode = 'free'; currentWorldIdx = idx; gameState = 'playing';
-  resetCarAppearanceAndDamage();
-  buildOpenWorld(idx);
+  try {
+    AudioSys.init(); gameMode = 'free'; currentWorldIdx = idx; gameState = 'playing';
+    resetCarAppearanceAndDamage();
+    buildOpenWorld(idx);
 
-  carX = 4.8; carZ = 42; carYaw = 0; velX = 0; velZ = 0; yawRate = 0;
-  carSteer = 0; carForwardSpeed = 0; carLatSpeed = 0; carGear = 1; lastGear = 1;
-  drifting = false; driftTimer = 0; driftPoints = 0;
-  score = 0; combo = 1; maxCombo = 1; runTimer = FREE_DRIVE_DURATION;
-  nearMissCount = 0; totalDriftPts = 0; hitStopTimer = 0; screenShake = 0; timeScale = 1;
+    carX = 4.8; carZ = 42; carYaw = 0; velX = 0; velZ = 0; yawRate = 0;
+    carSteer = 0; carForwardSpeed = 0; carLatSpeed = 0; carGear = 1; lastGear = 1;
+    drifting = false; driftTimer = 0; driftPoints = 0;
+    score = 0; combo = 1; maxCombo = 1; runTimer = FREE_DRIVE_DURATION;
+    nearMissCount = 0; totalDriftPts = 0; hitStopTimer = 0; screenShake = 0; timeScale = 1;
 
-  playerCar.root.position.set(carX, 0, carZ);
-  playerCar.root.rotation.set(0, 0, 0);
-  aimArrowGroup.visible = false;
+    playerCar.root.position.set(carX, 0, carZ);
+    playerCar.root.rotation.set(0, 0, 0);
+    aimArrowGroup.visible = false;
 
-  $('hud').classList.remove('hidden');
-  $('minimap-wrap').classList.remove('hidden');
-  $('hud-env-row').classList.remove('hidden');
-  $('integrity-wrap').classList.remove('hidden');
-  $('hud-score-label').textContent = 'Points';
-  $('hud-mode-title').textContent = FREE_WORLDS[idx].shortName;
-  $('crash-meter-wrap').classList.add('hidden');
-  $('crash-prompt').classList.add('hidden');
-  $('slowmo-vignette').classList.remove('active');
-  $('hud-extra-label').textContent = 'Combo';
-  showOverlay(null);
-  showToast('EXPLORE! Drift, weave & explore 5×5 grid');
+    $('hud').classList.remove('hidden');
+    $('minimap-wrap').classList.remove('hidden');
+    $('hud-env-row').classList.remove('hidden');
+    $('integrity-wrap').classList.remove('hidden');
+    $('hud-score-label').textContent = 'Points';
+    $('hud-mode-title').textContent = FREE_WORLDS[idx].shortName;
+    $('crash-meter-wrap').classList.add('hidden');
+    $('crash-prompt').classList.add('hidden');
+    $('slowmo-vignette').classList.remove('active');
+    $('hud-extra-label').textContent = 'Combo';
+    showOverlay(null);
+    showToast('EXPLORE! Drift, weave & explore 5×5 grid');
+  } catch (err) {
+    console.error('startFreeDrive error:', err);
+    showToast('ERR: ' + (err && err.message ? err.message : err));
+  }
 }
 
 function startCrashJunction(idx = currentJunctionIdx) {
@@ -3504,12 +3580,41 @@ function renderLeaderboard() {
   }
 }
 
-let garTab = 'paint';
+let garTab = 'cars';
 function renderGarage() {
+  $('tab-gar-cars').classList.toggle('active', garTab === 'cars');
   $('tab-gar-paint').classList.toggle('active', garTab === 'paint');
   $('tab-gar-stats').classList.toggle('active', garTab === 'stats');
   const body = $('garage-body');
-  if (garTab === 'paint') {
+  if (garTab === 'cars') {
+    body.innerHTML = `<div class="livery-grid" style="grid-template-columns:repeat(auto-fill,minmax(240px,1fr));">` + HERO_CAR_SPECS.map(c => {
+      const act = store.selectedCar === c.id;
+      const spdPct = Math.min(100, Math.round((c.topSpeedMult / 1.18) * 100));
+      const accPct = Math.min(100, Math.round((c.accelMult / 1.18) * 100));
+      const grpPct = Math.min(100, Math.round((c.gripMult / 1.2) * 100));
+      const offPct = Math.min(100, Math.round((c.offroadMult / 1.3) * 100));
+      return `<div class="livery-card ${act ? 'active' : ''}" data-cid="${c.id}" style="text-align:left;padding:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
+          <div style="font-weight:800;font-size:14px;color:var(--text);">${c.name}</div>
+          <span style="font-size:10px;font-weight:700;padding:2px 7px;border-radius:99px;background:${act ? 'rgba(67,217,173,0.18)' : 'rgba(255,255,255,0.08)'};color:${act ? 'var(--ok)' : 'var(--muted)'};">${act ? 'EQUIPPED' : (c.era || c.class || 'CLASSICS')}</span>
+        </div>
+        <div style="font-size:11px;color:var(--muted);line-height:1.35;margin-bottom:10px;min-height:30px;">${c.desc || c.tagline || ''}</div>
+        <div style="display:grid;grid-template-columns:52px 1fr;gap:4px 8px;align-items:center;font-size:10px;color:var(--muted);">
+          <span>SPEED</span><div style="height:5px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;"><div style="width:${spdPct}%;height:100%;background:var(--accent);"></div></div>
+          <span>ACCEL</span><div style="height:5px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;"><div style="width:${accPct}%;height:100%;background:var(--amber);"></div></div>
+          <span>GRIP</span><div style="height:5px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;"><div style="width:${grpPct}%;height:100%;background:var(--ok);"></div></div>
+          <span>OFFROAD</span><div style="height:5px;background:rgba(255,255,255,0.08);border-radius:4px;overflow:hidden;"><div style="width:${offPct}%;height:100%;background:#60a5fa;"></div></div>
+        </div>
+      </div>`;
+    }).join('') + `</div>`;
+    body.querySelectorAll('[data-cid]').forEach(el => {
+      el.onclick = () => {
+        switchPlayerCar(el.dataset.cid);
+        renderGarage();
+        AudioSys.tone(520, 0.09, 'triangle', 0.06, 780);
+      };
+    });
+  } else if (garTab === 'paint') {
     body.innerHTML = `<div class="livery-grid">` + LIVERIES.map(l => {
       const ok = isLiveryUnlocked(l);
       const act = store.livery === l.id && ok;
@@ -3559,6 +3664,7 @@ $('tab-ws-crash').onclick = () => { wsTab = 'crash'; renderWorldSelect(); };
 $('btn-open-garage').onclick = () => { renderGarage(); showOverlay('garage-screen'); };
 $('btn-pause-garage').onclick = () => { renderGarage(); showOverlay('garage-screen'); };
 $('btn-close-garage').onclick = () => showOverlay(gameState === 'paused' ? 'pause-screen' : 'start-screen');
+$('tab-gar-cars').onclick = () => { garTab = 'cars'; renderGarage(); };
 $('tab-gar-paint').onclick = () => { garTab = 'paint'; renderGarage(); };
 $('tab-gar-stats').onclick = () => { garTab = 'stats'; renderGarage(); };
 $('btn-open-settings').onclick = () => { syncSettingsUI(); showOverlay('settings-screen'); };
@@ -3625,17 +3731,20 @@ function stepFreeDrivePhysics(dt) {
   carSteer += (targetSteer - carSteer) * Math.min(1, dt * 9.0);
 
   const onAsphalt = isOnRoad(carX, carZ);
-  const surfaceGrip = onAsphalt ? (1.0 - weatherIntensity * 0.24) : 0.64;
+  const carGrip = (activeCarSpec ? activeCarSpec.gripMult : 1.0);
+  const carOffroad = (activeCarSpec ? activeCarSpec.offroadMult : 1.0);
+  const surfaceGrip = (onAsphalt ? (1.0 - weatherIntensity * 0.24) : 0.64 * carOffroad) * carGrip;
   const handbrake = keys.shift || keys.space;
 
-  // Longitudinal engine torque curve (scaled by engineHealth & gear ratios)
+  // Longitudinal engine torque curve (scaled by engineHealth, gear ratios & car spec)
   let longAccel = 0;
-  const maxFwd = 58 * (0.78 + 0.22 * (engineHealth / 100));
+  const maxFwd = 58 * (activeCarSpec ? activeCarSpec.topSpeedMult : 1.0) * (0.78 + 0.22 * (engineHealth / 100));
   if (keys.up) {
     const torqueBand = 0.72 + 0.45 * Math.sin(Math.min(1, carRPM) * Math.PI);
     const gearMult = GEAR_RATIOS[carGear - 1] / 2.2;
     const engMult = 0.62 + 0.38 * (engineHealth / 100);
-    longAccel += Math.min(48, 28 * torqueBand * gearMult * engMult) * (onAsphalt ? 1 : 0.76);
+    const specAccel = activeCarSpec ? activeCarSpec.accelMult : 1.0;
+    longAccel += Math.min(54, 28 * torqueBand * gearMult * engMult * specAccel) * (onAsphalt ? 1 : Math.min(1.0, 0.76 * carOffroad));
   }
 
   // ABS-inspired braking modulation on hard braking / wet roads
@@ -3967,9 +4076,10 @@ function stepFreeDrivePhysics(dt) {
       t.hitCooldown = 0.6;
       const nx = dx / (dist || 1), nz = dz / (dist || 1);
       const impactForce = Math.max(8, spdAbs * 0.72);
-      const totalMass = PLAYER_MASS + (t.mass || 1.2);
+      const pMass = activeCarSpec ? activeCarSpec.mass : PLAYER_MASS;
+      const totalMass = pMass + (t.mass || 1.2);
       const pShare = (t.mass || 1.2) / totalMass;
-      const tShare = PLAYER_MASS / totalMass;
+      const tShare = pMass / totalMass;
       const localZ = nx * nfx + nz * nfz;
       const localX = nx * nrx + nz * nrz;
       applyCarDamage(localZ, localX, impactForce);
